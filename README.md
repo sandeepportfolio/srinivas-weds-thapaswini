@@ -3,7 +3,7 @@
 The wedding website for Thapaswini Kapalavai and Sai Srinivas Kotha. Sunday 14 February 2027, Samrajya Resorts, Vijayawada.
 
 A scrolling isometric world: six small 3D islands (the temple hill, the Meet & Greet, Saturday's Haldi, Mehendi and Sangeeth, the wedding, the
-reception and a night sky) joined by a river, with the invitation, the three-day programme, travel notes and questions in between.
+reception and a night sky) joined by a river, with the invitation, the three-day overview and travel notes in between.
 
 ## Change the words
 
@@ -14,9 +14,7 @@ Every section is a plain HTML file in `src/sections/`. Edit the text there.
 | Names, date, opening line | `src/sections/hero.html` |
 | The invitation and countdown | `src/sections/invitation.html` |
 | Meet & Greet (Fri), Haldi, Mehendi & Sangeeth (Sat), wedding, reception (Sun) | `src/sections/sangeet.html`, `haldi.html`, `wedding.html`, `reception.html` (the file names are from the first draft of the programme) |
-| The programme at a glance | `src/sections/glance.html` |
 | Getting to Vijayawada | `src/sections/travel.html` |
-| Questions | `src/sections/faq.html` |
 | Closing | `src/sections/finale.html` |
 
 The names, dates, times and the venue come from the printed invitation and are written down in `docs/CONTENT.md`.

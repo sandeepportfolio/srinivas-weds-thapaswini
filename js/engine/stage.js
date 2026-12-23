@@ -243,6 +243,7 @@ export function createStage({ canvas, quality }) {
   /** Render one frame. `frame` is passed straight to the active chapter. */
   const stats = { calls: 0, triangles: 0, points: 0 };
   function render(frame, ms = 16) {
+    adapt(ms);   // first: a change of resolution empties the canvas, so it must be followed by this frame's drawing
     renderer.info.reset();
     finalPass.uniforms.uTime.value = frame.time;
     frame.camera = camera;
@@ -263,7 +264,6 @@ export function createStage({ canvas, quality }) {
       renderer.autoClear = auto;
     }
     stats.calls = renderer.info.render.calls; stats.triangles = renderer.info.render.triangles; stats.points = renderer.info.render.points;
-    adapt(ms);
   }
 
   // ---------- shader warm-up ----------

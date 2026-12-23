@@ -8,7 +8,7 @@
 //     the train pulls in, the plane lands, pins drop), then the scroll carries a lamp-boat down the river
 //   · an ink marquee of the three codes slides in and is pushed along by the scroll
 //   · the three tickets are dealt in, their codes drop letter by letter, their toys pop
-//   · the six places and the notes arrive in batches, stickers, chips and the little note toys popping after them
+//   · the six places arrive in batches, stickers popping after them
 // Every hidden start state is set here with gsap.set(), never in CSS, so nothing can be left invisible
 // if this module does not run. With reduced motion everything is simply visible and still.
 // The ambient loops (CSS) rest block by block: each drawing only moves while it is on or near the screen.
@@ -17,7 +17,6 @@ import { splitLines } from './reveal.js';
 export function init(app) {
   const root = document.getElementById('travel');
   if (!root) return;
-  seam(root);
   if (app.reduced) return;
   const live = ambient(app, root);
   const touched = new Set();
@@ -31,21 +30,11 @@ export function init(app) {
   }
 }
 
-/** The page has round shoulders over the indigo page above. If that page ever rounds its own foot
-    over this one, lie flat instead of drawing two curves. */
-function seam(root) {
-  const prev = root.previousElementSibling;
-  if (!prev) return;
-  const cs = getComputedStyle(prev);
-  const rounded = parseFloat(cs.borderBottomLeftRadius) > 0 || parseFloat(cs.marginBottom) < 0;
-  root.classList.toggle('travel--flat', rounded);
-}
-
 /** The ambient loops (river, wave, marquee, toys) each rest until their own block is on or near the screen AND has
     been revealed. The guide is several screens long, so the page never runs more than a handful of them at once;
     and a loop on a block that is still hidden could not be handed to the compositor, so it waits for the reveal.
     Returns { wake(el) }: call it when el (or the blocks inside it) starts to appear. */
-const LIVE = '.tv-wave, .tv-temps, .tvm, .tv-band, .venue__toy, .way__toy, .place__stage, .tv-notes__toy, .note__toy';
+const LIVE = '.tv-wave, .tv-temps, .tvm, .tv-band, .venue__toy, .way__toy, .place__stage';
 function ambient(app, root) {
   // the smallest loops repaint a drawing on every frame: phones and slower machines go without them
   const q = app.quality;
@@ -93,7 +82,7 @@ function motion(app, root, touched, live) {
   // GSAP writes translate / rotate / scale: none on whatever it transforms, which would cancel the tilts the
   // stylesheet gives its stickers and tiles. So: read every tilt once, animate to it, then hand the element back.
   const tilts = new Map();
-  all('.tv-head__tag, .tv-chip, .tv-temp, .tvm__note, .tv-band, .way, .place__no, .tv-notes__toy, .note__label, .note__flag').forEach((el) => tilts.set(el, parseFloat(getComputedStyle(el).rotate) || 0));
+  all('.tv-head__tag, .tv-chip, .tv-temp, .tvm__note, .tv-band, .way, .place__no').forEach((el) => tilts.set(el, parseFloat(getComputedStyle(el).rotate) || 0));
   const tilt = (el) => tilts.get(el) || 0;
   const tiltEnd = (i, el) => tilt(el);
   // Handing back happens with the element's own transitions switched off for that instant: otherwise a sticker
@@ -382,40 +371,4 @@ function motion(app, root, touched, live) {
       .to(all('.place__name, .place__body', card), { y: 0, autoAlpha: 1, duration: 0.55, ease: 'power3.out', stagger: 0.07 }, 0.35);
   };
   if (places.length) ScrollTrigger.batch(places, { start: 'top 92%', once: true, onEnter: (els) => els.forEach((el, k) => playPlace(el, k * 0.1)) });
-
-  /* ------------------------------------------------------------------ 5 · practical notes */
-  const panel = one('.tv-notes');
-  if (panel) {
-    const pack = one('.tv-notes__toy', panel);
-    hide(panel, { autoAlpha: 0 });
-    hide(pack, { scale: 0, rotation: tilt(pack) - 30, transformOrigin: '50% 90%' });
-    once(panel, 'top 92%', () => {
-      live.wake(pack);
-      gsap.fromTo(panel, { y: 90, scale: 0.95, transformOrigin: '50% 0%' }, { y: 0, scale: 1, autoAlpha: 1, duration: 0.9, ease: 'back.out(1.3)', clearProps: 'transform' });
-      gsap.to(pack, { scale: 1, rotation: tiltEnd, duration: 0.8, ease: 'back.out(2.2)', delay: 0.45, onComplete: () => settle(pack) });   // the suitcase lands on the corner
-    });
-    const notes = all('.note', panel);
-    notes.forEach((note) => {
-      hide(note, { autoAlpha: 0 });
-      hide(one('.note__label', note), { scale: 0, rotation: (k, el) => tilt(el) - 18 });
-      hide(all('.chips li, .facts li', note), { scale: 0.4, autoAlpha: 0 });
-      hide(all('.note__flag', note), { scale: 0.4, autoAlpha: 0, rotation: tiltEnd });
-      hide(all('.note__text', note), { y: 12, autoAlpha: 0 });
-      hide(one('.note__toy', note), { scale: 0, rotation: -26, transformOrigin: '50% 88%' });
-    });
-    ScrollTrigger.batch(notes, {
-      start: 'top 94%', once: true,
-      onEnter: (els) => els.forEach((note, k) => {
-        const label = one('.note__label', note), toy = one('.note__toy', note), flag = all('.note__flag', note);
-        live.wake(note);
-        const tl = gsap.timeline({ delay: 0.1 + k * 0.1 });
-        tl.fromTo(note, { y: 46 }, { y: 0, autoAlpha: 1, duration: 0.7, ease: 'back.out(1.5)', onComplete: () => settle(note) }, 0)
-          .to(label, { scale: 1, rotation: tiltEnd, duration: 0.5, ease: 'back.out(2.6)', onComplete: () => settle(label) }, 0.2)
-          .to(all('.note__text', note), { y: 0, autoAlpha: 1, duration: 0.5, ease: 'power3.out' }, 0.3)
-          .to(all('.chips li, .facts li', note), { scale: 1, autoAlpha: 1, duration: 0.42, ease: 'back.out(2.6)', stagger: 0.055 }, 0.32)
-          .to(flag, { scale: 1, autoAlpha: 1, duration: 0.5, ease: 'back.out(2.4)', onComplete: () => settle(flag) }, 0.45);
-        if (toy) tl.to(toy, { scale: 1, rotation: 0, duration: 0.7, ease: 'back.out(2.3)', onComplete: () => settle(toy) }, 0.4);   // the toy hops onto its card
-      }),
-    });
-  }
 }

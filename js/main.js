@@ -6,6 +6,7 @@ import { gsap, ScrollTrigger, SplitText } from './lib/gsap.js';
 import Lenis from './lib/lenis.js';
 import { detectQuality, openContext } from './engine/quality.js';
 import { createJourney } from './engine/journey.js';
+import { createEdges } from './engine/edges.js';
 import { clamp } from './lib/util.js';
 
 const root = document.documentElement;
@@ -39,14 +40,12 @@ const LOAD = {
     hero: () => import('./ui/hero.js'),
     invitation: () => import('./ui/invitation.js'),
     events: () => import('./ui/events.js'),
-    glance: () => import('./ui/glance.js'),
     travel: () => import('./ui/travel.js'),
-    faq: () => import('./ui/faq.js'),
     finale: () => import('./ui/finale.js'),
   },
 };
 const FIRST_VIEW = ['chrome', 'hero'];                                             // needed before the curtain parts
-const BELOW = ['invitation', 'events', 'glance', 'travel', 'faq', 'finale'];       // below the fold, in page order
+const BELOW = ['invitation', 'events', 'travel', 'finale'];       // below the fold, in page order
 
 // Events that happen once (or describe a lasting state). A listener that subscribes afterwards, such as a section
 // initialised late, is still told, with the same payload.
@@ -72,7 +71,7 @@ const app = {
   /** Scroll to a y position or element. Smooth unless the visitor prefers reduced motion. */
   scrollTo(target, opts = {}) {
     const immediate = reduced || opts.immediate;
-    if (this.lenis) this.lenis.scrollTo(target, { immediate, force: true, duration: opts.duration ?? 1.7, easing: (t) => 1 - Math.pow(1 - t, 4), offset: opts.offset ?? 0 });
+    if (this.lenis) this.lenis.scrollTo(target, { immediate, force: true, duration: opts.duration ?? 1.7, easing: (t) => 1 - Math.pow(1 - t, 4), offset: opts.offset ?? 0, onComplete: opts.onComplete });
     else {
       const y = typeof target === 'number' ? target : target.getBoundingClientRect().top + window.scrollY + (opts.offset ?? 0);
       window.scrollTo({ top: y, behavior: 'auto' });
@@ -86,12 +85,17 @@ const app = {
       const c = this.journey.chapters.find((ch) => ch.el === el);
       if (c) return Math.round(c.start + Math.min((c.end - c.start) * 0.16, window.innerHeight * 0.5));
     }
-    return Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY));
+    const room = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;   // css/base.css: clear of the bar
+    return Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - room));
   },
 };
 /** Pause / resume all ambient motion (the "Pause motion" control). Emits 'paused'. */
 app.setPaused = (v) => { app.paused = !!v; root.classList.toggle('motion-paused', app.paused); app.emit('paused', app.paused); };
 window.__site = app;
+// The colours at the screen's edges, which the browser's own bars take on (js/engine/edges.js)
+const edges = createEdges({ app, root, curtain: '#1b1140' });
+/** A script sets the edge colours itself: edges(top, bottom[, section]); edges(null[, , section]) hands them back. */
+app.edges = edges.set;
 /** Project a world-space point of the active chapter to CSS pixels: app.project([x,y,z]) → {x, y, visible} */
 app.project = (p) => {
   if (!app.film) return null;
@@ -182,7 +186,7 @@ async function boot() {
   // ---------- journey ----------
   const journey = createJourney({ chapters: chapterEls.map((el) => ({ id: el.dataset.chapter, el })) });
   app.journey = journey;
-  ScrollTrigger.addEventListener('refresh', () => journey.measure());
+  ScrollTrigger.addEventListener('refresh', () => { journey.measure(); edges.measure(); });
 
   let lastW = 0, lastH = 0;
   function applySubject(immediate) {
@@ -202,9 +206,9 @@ async function boot() {
     if (!force && quality.coarse && w === lastW && Math.abs(h - lastH) < 170) return; // mobile URL bar
     lastW = w; lastH = h;
     if (app.film) app.film.resize(w, h);
-    journey.measure();
+    journey.measure(); edges.measure();
     applySubject(true);
-    behind = true;
+    needsStill = true; behind = true;   // the canvas has just been emptied
   }
   resize(true);
   let resizeTimer = 0;
@@ -302,6 +306,7 @@ async function boot() {
     const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     app.progress = clamp(y / max);
     app.emit('frame', sample);
+    edges.tick(y, sample, y > max / 2 && y >= max - window.innerHeight);
 
     if (sample.id !== activeId) {
       activeId = sample.id;
@@ -337,7 +342,7 @@ async function boot() {
   // ---------- the page ----------
   const initSection = (name, m) => {
     if (!m || !m.init) return;
-    // A link to a section (#faq) makes the browser scroll there by itself, at a moment of its own choosing. Sections are
+    // A link to a section (#travel) makes the browser scroll there by itself, at a moment of its own choosing. Sections are
     // always initialised with the page at the top, as on every other visit; the jump to the link follows below.
     if (phase === 'boot' && hashEl && window.scrollY) window.scrollTo(0, 0);
     const t0 = now();
@@ -359,7 +364,7 @@ async function boot() {
     refreshWanted = false;
     const t0 = now();
     ScrollTrigger.refresh();
-    journey.measure();
+    journey.measure(); edges.measure();
     measure('refresh', t0);
     afterRefresh.splice(0).forEach((fn) => fn());
   }
@@ -383,7 +388,7 @@ async function boot() {
       if (next === tasks.length) {
         finished = true;
         mark('sections');
-        journey.measure();
+        journey.measure(); edges.measure();
         refreshWhenQuiet(settle);
       }
       return true;
@@ -470,7 +475,9 @@ async function boot() {
     e.preventDefault();
     lazy.all();
     app.emit('navigate', el);
-    app.scrollTo(app.anchorY(el));
+    // The last sections may still be settling into their heights on the way there: if the target has moved, follow it.
+    const y = app.anchorY(el);
+    app.scrollTo(y, { onComplete: () => { const at = Math.min(app.anchorY(el), document.documentElement.scrollHeight - window.innerHeight); if (Math.abs(at - y) > 4 && Math.abs(window.scrollY - y) < 4) app.scrollTo(at, { duration: 0.5 }); } });
     if (el.id !== 'top') { try { history.replaceState(null, '', '#' + id); } catch (err) {} }
     const focusable = el.querySelector('h1, h2, [tabindex]') || el;
     if (focusable && !focusable.hasAttribute('tabindex')) focusable.setAttribute('tabindex', '-1');
@@ -489,7 +496,7 @@ async function boot() {
   if (!bare) await inTime;             // (a page that is being read already does not wait: the world appears in it when it is ready)
 
   ScrollTrigger.refresh();
-  journey.measure();
+  journey.measure(); edges.measure();
 
   // deep link: land on the section before the curtain drops
   if (hashEl && !readingAt) {

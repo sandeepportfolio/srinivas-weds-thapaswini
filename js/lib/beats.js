@@ -1,7 +1,7 @@
 // Shared timing for the wedding chapter, so the page copy and the 3D scene stay in step.
 // Values are in "hold" units: 0 = the wedding scene has just been revealed, 1 = it is about to leave.
 export const WEDDING_BEATS = {
-  intro: [0.0, 0.2],        // title, date, dress
+  intro: [0.0, 0.2],        // title, date, hours
   jeelakarra: [0.23, 0.4],  // the curtain between the couple drops
   mangalya: [0.43, 0.59],   // three knots
   talambralu: [0.62, 0.79], // the shower of turmeric rice

@@ -2,7 +2,7 @@
 // and how much of the between-chapter veil covers the frame.
 //
 // DOM contract: every cinematic section is   <section data-chapter="sangeet" ...>
-//   - it is taller than the viewport (e.g. 300svh) and holds a sticky 100svh stage for its copy
+//   - it is taller than the viewport (e.g. 300svh) and holds a sticky stage, as tall as the largest screen (--screen), for its copy
 //   - optional data-subject="left|center|right" (desktop) and data-subject-mobile="top|center|bottom"
 //     say where the 3D subject should sit so the copy has clean negative space.
 // Sections marked [data-opaque] fully hide the canvas while they cover the viewport (we stop rendering then).
@@ -13,12 +13,16 @@ const HANDOFF = 0.12; // share of a chapter's life spent arriving / leaving thro
 export function createJourney({ chapters }) {
   // chapters: [{ id, el }] in DOM order
   let knots = [];          // [scrollY, s] pairs, s is the journey coordinate (chapter index + progress)
-  let vh = window.innerHeight;
+  // The height of a stage: the largest screen, whatever the browser's bars are doing (css/tokens.css --screen). The
+  // canvas has exactly that height, and unlike innerHeight it does not change under a finger.
+  const film = document.getElementById('film');
+  const screenH = () => Math.max(window.innerHeight, (film && film.clientHeight) || 0);
+  let vh = screenH();
   let opaque = [];
   const n = chapters.length;
 
   function measure() {
-    vh = window.innerHeight;
+    vh = screenH();
     const y0 = window.scrollY;
     knots = [];
     chapters.forEach((c, i) => {

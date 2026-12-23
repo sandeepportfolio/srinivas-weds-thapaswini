@@ -268,77 +268,81 @@ function glowSet(geo, pts, off, on, power) {
 const SQ2 = Math.SQRT2, SQ6 = Math.sqrt(6);
 const BOX = { l: -9.3, r: 11.1, t: 13.05, b: -9.85 };          // the diorama on screen (x right, y up), in world units from the island centre
 const BW = BOX.r - BOX.l, BH = BOX.t - BOX.b, BCX = (BOX.l + BOX.r) / 2, BCY = (BOX.t + BOX.b) / 2;
-// the empty top-left corner of that box (above the palm, left of the tower) where copy may tuck in, and the barrage's bank-side end (with the
-// camera's slow swing at its widest), both measured from the box's top-left corner; and how far along the box its river-side end stands
-const NOTCH = [7.0, 5.6], NEAR = [18.1, 19.4], FAR = 10.5;
+// the empty top-left corner of that box (above the palm, left of the tower) where copy may tuck in, measured from the box's top-left
+// corner; and how far along the box the barrage's river-side end stands
+const NOTCH = [7.0, 5.6], FAR = 10.5;
 const OFFSET = [1.82, 3.0, -0.02];
 const SUN = [14 / 26, 11 / 26], SHADE = [3.2, -0.6];           // slope of the world's sun, and where on the ground its shadow frustum should stay centred
 const VIEW = { size: 27, minWidth: 46 };
 /** A number the world reads afresh every frame (the camera's zoom follows the frame and the scroll). */
 const live = (k) => ({ [Symbol.toPrimitive]: () => VIEW[k] });
 
-/** Where the hero copy sits (css/sections/hero.css): a column on the left whose right edge is x, or (top) stacked above with its bottom edge at y. */
-function copyZone(w, h) {
-  const gutter = clamp(0.05 * w, 20, 80);
-  if (h <= 520 && w > h) return { top: false, short: true, rail: 12, x: gutter + 4.61 * Math.min(0.074 * w, 0.17 * h), y: 0 };
-  if (w < 900) {
-    const fs = Math.min(0.162 * w, 105.6, 0.125 * h);
-    return { top: true, short: false, rail: 10, x: gutter + Math.max(4.61 * fs, Math.min(w - 2 * gutter, 400)), y: 226 + 0.085 * h + 0.02 * (w - 390) + 1.8 * fs };
+/** Where the page's own words are, measured from the hero itself (css/sections/hero.css), so the two can never drift apart. Offsets ignore
+    the entrance and scroll transforms. Measured again only when the frame or the copy changes size.
+    top: the copy is stacked above the island; x, y: the right and bottom edge of the copy (stacked: of the button, the last thing in it);
+    wide: the bottom edge of the full-width part of the copy, above the button; view: the height that no browser bar ever covers. */
+const Z = { key: '', top: false, short: false, rail: 10, x: 0, y: 0, wide: 0, view: 0, place: { top: 0, title: 0, tag: 0 } };
+let watching = false;
+const el = (k) => (typeof document === 'undefined' ? null : document.querySelector(`[data-hero="${k}"]`));
+function zones(w, h) {
+  const key = `${w}x${h}`;
+  if (Z.key === key) return Z;
+  Z.key = key;
+  Z.short = h <= 520 && w > h;
+  Z.top = !Z.short && (w < 900 || w <= h);
+  Z.rail = Z.short ? 12 : w < 900 ? 10 : Math.max(54, 0.042 * w);
+  const copy = el('copy'), pin = copy && copy.offsetParent, more = el('more'), cta = el('cta'), when = el('when'), place = el('place');
+  if (!copy || !pin || !cta || !copy.offsetHeight) {            // (the island on its own, without the page)
+    Z.view = h; Z.x = Z.top ? w * 0.5 : w * 0.45; Z.y = Z.top ? h * 0.56 : 0; Z.wide = Z.y - 64; Z.place = { top: h * 0.76, title: h * 0.82, tag: 80 };
+    return Z;
   }
-  return { top: false, short: false, rail: Math.max(54, 0.042 * w), x: gutter + 4.61 * Math.min(clamp(0.086 * w, 54.4, 152), 0.19 * h), y: 0 };
-}
-/** The "Follow the river" line that arrives along the bottom once the copy has gone (same stylesheet, .hero__place):
-    its top edge, the top of its big title, and the half-width of the Telugu tag that sits above the title. */
-function placeZone(w, h) {
-  const short = h <= 520 && w > h;
-  const tag = short ? 19.2 : clamp(0.034 * w, 24, 38.4), title = short ? 30.4 : clamp(0.064 * w, 36.8, 72);
-  const gap = short ? 4.8 : clamp(0.012 * h, 6.4, 12), foot = short ? 14.4 : clamp(0.065 * h, 25.6, 72);
-  const text = short ? 0 : 2.7 * Math.min(24, 15.6 + 0.0065 * w) + gap;
-  const top = h - foot - text - 0.95 * title - gap - 1.87 * tag;
-  return { top, title: top + 1.87 * tag + gap, tag: 2.97 * tag };
-}
-/** The round "save the date" sticker in the bottom right corner (same stylesheet): [centre x, centre y, radius], or null where it is hidden. */
-function stickerZone(w, h) {
-  if (h <= 520 && w > h) return null;
-  if (w < 900) { const d = clamp(0.22 * w, 80, 104); return [w - 16 - d / 2, h - 72 - d / 2, d / 2]; }
-  const d = clamp(0.105 * w, 104, 152);
-  return [w - clamp(0.045 * w, 20, 72) - d / 2, h - clamp(0.06 * h, 24, 64) - d / 2, d / 2];
+  const spot = (n) => { let x = 0, y = 0; for (let e = n; e && e !== pin; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return { l: x, t: y, r: x + n.offsetWidth, b: y + n.offsetHeight }; };
+  const row = parseFloat(getComputedStyle(pin).gridTemplateRows);
+  Z.view = Math.min(h, row > 100 ? row : h);
+  const words = [copy.querySelector('h1'), when, more, el('blessing')].filter((n) => n && n.offsetWidth).map(spot), c = spot(cta), m = spot(more);
+  const beside = m.l > spot(when).l + 40 && Z.top;              // portrait tablets: the button ends the right-hand column, so the whole block is one edge
+  Z.wide = beside ? Math.max(...words.map((r) => r.b)) : c.t - 12;
+  Z.y = beside ? Z.wide : c.b;
+  Z.x = Z.top ? (beside ? w : c.r) : Math.max(...words.map((r) => r.r));
+  if (place && place.offsetHeight) {
+    const p = spot(place), t = place.children[1], tag = place.children[0];
+    Z.place = { top: p.t, title: t ? spot(t).t : p.t, tag: tag ? tag.offsetWidth / 2 : 0 };
+  } else Z.place = { top: Z.view * 0.76, title: Z.view * 0.82, tag: 80 };
+  if (!watching && typeof ResizeObserver !== 'undefined') {     // the fonts arriving, a text-size setting, a changed viewport
+    watching = true;
+    const ro = new ResizeObserver(() => { Z.key = ''; });
+    [copy, when, cta, pin, place].forEach((n) => n && ro.observe(n));
+  }
+  return Z;
 }
 const _pan = [0, 0, 0];
 function pan(h, f) {
   if (!f || !f.width || !f.height) { _pan[0] = _pan[1] = _pan[2] = 0; return _pan; }
-  const w = f.width, ht = f.height, z = copyZone(w, ht);
-  const x0 = 8, x1 = w - z.rail, yNav = 76, y1 = ht - (z.top ? Math.max(48, 0.07 * ht) : 18);
+  const w = f.width, ht = f.height, z = zones(w, ht), V = z.view;
+  const x0 = 8, x1 = w - z.rail, yNav = 76, y1 = V - (z.top ? Math.max(14, 0.025 * V) : 18);
 
-  // --- at rest: p = pixels per world unit, (left, top) = the corner of the diorama's box, (lmin, tmin) = how far it may still slide up and left
-  let p0, left, top, lmin, tmin;
-  const beside = Math.min((x1 - z.x - 34) / BW, (y1 - yNav) / BH, ht / (z.top ? 26 : 29.4));                                             // right of the copy
-  const below = z.top ? Math.min((x1 - x0) / BW, (y1 - z.y - 20) / BH) : -1;                                                            // under the copy
-  const st = stickerZone(w, ht);
-  const tucked = z.top ? Math.min((x1 - z.x - 22) / (BW - NOTCH[0]), (y1 - z.y - 14) / (BH - NOTCH[1]), (x1 - x0) / BW, (y1 - yNav) / BH,
-    st ? (st[1] - st[2] - 18 - z.y - 14) / (NEAR[1] - NOTCH[1]) : 99) : -1;                                                               // the copy's corner in the box's empty corner, the barrage above the sticker
-  if (beside >= below && beside >= tucked) {
-    p0 = Math.max(4, beside); lmin = z.x + 28; tmin = 72;
-    left = lerp(z.x + 34, x1 - BW * p0, z.short ? 0.45 : z.top ? 0.5 : 0.3); top = lerp(yNav, y1 - BH * p0, z.top ? 0.55 : 0.32);
-  } else if (tucked > below) {
-    p0 = tucked; lmin = Math.max(x0, z.x + 22 - NOTCH[0] * p0); tmin = Math.max(yNav, z.y + 14 - NOTCH[1] * p0);
-    left = lerp(lmin, x1 - BW * p0, 0.5); top = lerp(tmin, y1 - BH * p0, 0.5);
+  // --- at rest: p = pixels per world unit, (left, top) = the corner of the diorama's box
+  let p0, left, top;
+  if (!z.top) {                                                // right of the copy
+    p0 = Math.max(4, Math.min((x1 - z.x - 34) / BW, (y1 - yNav) / BH, V / 29.4));
+    left = lerp(z.x + 34, x1 - BW * p0, z.short ? 0.45 : 0.3); top = lerp(yNav, y1 - BH * p0, 0.32);
   } else {
-    p0 = Math.max(below, w / 38);                              // never a miniature: on a very squat screen the barrage runs off the bottom instead
-    lmin = 12; left = lerp(x0, x1 - BW * p0, 0.2); top = tmin = z.y + 20 + Math.max(0, y1 - z.y - 20 - BH * p0) * 0.45;
-  }
-  // keep the barrage's bank-side end (the corner of the diorama nearest the sticker) clear of the sticker
-  if (st) {
-    const gap = () => Math.hypot(left + NEAR[0] * p0 - st[0], top + NEAR[1] * p0 - st[1]) - st[2] - 12;
-    const need = -gap();
-    if (need > 0) { left -= Math.min(need * 0.8, Math.max(0, left - lmin)); top -= Math.min(need * 0.8, Math.max(0, top - tmin)); }   // slide up and left as far as the copy allows…
-    for (let i = 0; i < 12 && gap() < 0; i++) p0 *= 0.98;                                                                           // …then give up a little size
+    const floor = Math.min(w / 38, 14);                         // pixels per unit: about 210px of island at the least on a phone
+    const below = Math.min((x1 - x0) / BW, (y1 - z.y - 16) / BH);                                                                       // wholly under the copy
+    const tucked = Math.min((x1 - z.x - 16) / (BW - NOTCH[0]), (y1 - z.y - 12) / (BH - NOTCH[1]), (x1 - x0) / BW, (y1 - z.wide - 8) / BH);  // the button in the box's empty corner, the tower beside it
+    if (tucked > below) {
+      p0 = Math.max(tucked, floor);
+      left = lerp(Math.max(x0, z.x + 16 - NOTCH[0] * p0), Math.max(x0, x1 - BW * p0), 0.5); top = lerp(Math.max(z.wide + 8, z.y + 12 - NOTCH[1] * p0), Math.max(z.wide + 8, y1 - BH * p0), 0.5);
+    } else {
+      p0 = Math.max(below, floor);                           // never a miniature: on a very squat screen the barrage runs off the bottom instead
+      left = lerp(x0, x1 - BW * p0, 0.45); top = z.y + 16 + Math.max(0, y1 - z.y - 16 - BH * p0) * 0.45;
+    }
   }
 
   // --- on stage, once the copy has lifted away: the island takes the middle of the frame, above the place line that arrives
   // along the bottom. On phones that is a push-in to the full width. On wide screens the line is tall, so the island stands a
   // little smaller with its tower just under the nav, its base level with the Telugu tag and the barrage to the right of it.
-  const pl = placeZone(w, ht);
+  const pl = z.place;
   const yt = z.top ? 84 : 74, yb = z.top ? pl.top - 10 : pl.title - 6;
   const room = Math.max(4, Math.min((x1 - x0 - 4) / BW, (yb - yt) / BH));
   const p1 = Math.min(z.top ? Math.max(p0 * 1.3, room * 0.7) : p0 * 1.14, room);

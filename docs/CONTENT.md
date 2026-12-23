@@ -117,13 +117,34 @@ merged entry.
 | The muhurtham / venue / timings will be shared with your invitation | the real time and place |
 | Countdown "to midnight on 14 February" | to the muhurtham, 2:01 am in the night of Sunday 14 February, India time (`data-target="2027-02-15T02:01:00+05:30"`) |
 
-Dress notes on the site are the site's own friendly suggestions ("suggestions, never rules"), not the family's
-instructions. Keep them as suggestions and make them fit what each stop now is (for example a relaxed first evening on
-Friday; cottons you do not mind getting turmeric on for the Haldi, something easy to dance in for the Sangeeth; silks for
-the wedding day).
+(The dress suggestions the site once carried were removed at the owner's request: see below.)
+
+## The owner's decisions of 23 December 2026 (evening): what the site no longer has
+
+Said after seeing the live site on an iPhone. These override anything above or in BRIEF.md.
+
+- **No "what to wear" anywhere.** "Remove all text and sections related to what to wear. That's not needed." No dress
+  suggestions, colour chips, fabric swatches, packing or clothing advice, on any section.
+- **Removed sections:** the questions section ("Before you ask", `#faq`), the programme page ("Three days in
+  Vijayawada", `#glance`: "It's getting really repetitive"), and "Practical notes" inside Getting there.
+- **The page is now, in order:** opening (`#hero`) → the invitation (`#invitation`, with the three-day overview
+  `#days`) → Meet & Greet (`#sangeet`) → Haldi, Mehendi & Sangeeth (`#haldi`) → The Wedding (`#wedding`) →
+  Reception & Dinner (`#reception`) → Getting there (`#travel`) → the closing (`#finale`).
+- **Wording:** "music, turmeric" becomes "music, haldi" ("Three days of music, haldi, vows and good dinners…").
+- **The opening screen:** "it kind of seems like everything's on February 14th. Showcase the grand wedding date very
+  elegantly at the front of the page, and then also there should be a button that says view events that should
+  smoothly scroll the user to the appropriate sections of the page." So: Sunday 14 February 2027 is presented, clearly
+  labelled, as the wedding date; the celebrations are shown to run from Friday 12 to Sunday 14 February; a button
+  labelled "View events" scrolls smoothly to the three-day overview (`#days`), whose tiles lead on to each event.
+- **Phones:** "Make sure the website is full page. It goes above the dynamic island and below. Make sure the colors
+  match based on the component." and "make sure different components from different sections don't show. It should be
+  a smooth scrolling experience without glitches." The browser's own top and bottom areas take the colour of the part
+  of the page that touches them, and no strip of another section or of the bare 3D scene may show under a section's
+  text at any browser-bar state.
 
 ## Keep the admin working
 
 The admin portal finds the event details by the markup of the event sections. Keep the existing elements and class names
-(`event__date`, `event__roll`, `event__day`, `event__tiles`, `event__title`, `event__mood`, `event__card--wear`,
+(`event__date`, `event__roll`, `event__day`, `event__tiles`, `event__title`, `event__mood`,
 `event__card--where`, `event__cal`, `event__toy`) and add to them rather than replacing them. New things get new classes.
+(`event__card--wear` went with the clothing suggestions: the paused admin must stop looking for it before it is used again.)

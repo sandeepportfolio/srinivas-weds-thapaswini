@@ -3,18 +3,21 @@ export function init(app) {
   const { gsap, reduced, root } = app;
   const one = (k) => document.querySelector(`[data-hero="${k}"]`);
   const names = Array.from(document.querySelectorAll('[data-hero="name"]'));
-  const weds = one('weds'), blessing = one('blessing'), families = one('families'), meta = one('meta'), line0 = one('line'), cue = one('cue'), copy = one('copy');
+  const many = (k) => Array.from(document.querySelectorAll(`[data-hero="${k}"]`));
+  const weds = one('weds'), blessing = one('blessing'), families = one('families'), num = one('num'), spanTitle = one('span-title'), track = one('track'), cta = one('cta'), copy = one('copy');
+  const whenLines = many('when-line'), marks = many('mark');
   const opener = document.getElementById('opener');
-  const pills = meta ? Array.from(meta.children) : [];
-  const sticker = one('sticker');
-  const soft = [blessing, families, line0, cue].filter(Boolean);
+  const soft = [blessing, families, spanTitle].filter(Boolean);
 
   if (!reduced && !app.bare) {           // (bare: the curtain is gone already and the visitor is reading this copy)
     gsap.set(names, { yPercent: 118 });
     gsap.set(weds, { autoAlpha: 0, scale: 0.2, rotate: -45, transformOrigin: '50% 60%' });
     gsap.set(soft, { autoAlpha: 0, y: 18 });
-    gsap.set(pills, { autoAlpha: 0, scale: 0.6, y: 10 });
-    if (sticker) gsap.set(sticker, { autoAlpha: 0, scale: 0, rotate: -120 });
+    gsap.set(num, { autoAlpha: 0, scale: 0.3, rotate: -14, transformOrigin: '30% 80%' });
+    gsap.set(whenLines, { autoAlpha: 0, x: -22 });
+    gsap.set(track, { autoAlpha: 0 });
+    gsap.set(marks, { autoAlpha: 0, y: 14 });
+    gsap.set(cta, { autoAlpha: 0, scale: 0.6, y: 10 });
   }
 
   const finish = () => { root.classList.add('opened'); if (opener) opener.remove(); app.emit('opened'); try { sessionStorage.setItem('st-opened', '1'); } catch (e) {} };
@@ -22,7 +25,7 @@ export function init(app) {
 
   app.on('open', ({ deep }) => {
     if (reduced || deep || !opener) {
-      gsap.set([...names, weds, ...soft, ...pills, sticker].filter(Boolean), { clearProps: 'all' });
+      gsap.set([...names, weds, ...soft, num, ...whenLines, ...marks, track, cta].filter(Boolean), { clearProps: 'all' });
       if (opener) gsap.to(opener, { autoAlpha: 0, duration: reduced ? 0.01 : 0.6, ease: 'power2.out', onComplete: finish }); else finish();
       return;
     }
@@ -79,11 +82,13 @@ export function init(app) {
       .to(names, { yPercent: 0, duration: 0.95, stagger: 0.1, ease: 'expo.out' }, 0.38)
       .to(weds, { autoAlpha: 1, scale: 1, rotate: -5, duration: 0.7, ease: 'back.out(2.4)' }, 0.64)   // the tag snaps in between the two names, to its resting tilt
       .to(families, { autoAlpha: 1, y: 0, duration: 0.6 }, 0.74)
-      .to(pills, { autoAlpha: 1, scale: 1, y: 0, duration: 0.55, ease: 'back.out(2)', stagger: 0.07 }, 0.82)
+      .to(num, { autoAlpha: 1, scale: 1, rotate: 0, duration: 0.8, ease: 'back.out(1.7)' }, 0.8)                                     // the date lands: the big 14, then its words
+      .to(whenLines, { autoAlpha: 1, x: 0, duration: 0.7, stagger: 0.07 }, 0.92)
       .call(finish, null, 1.1)
-      .to(line0, { autoAlpha: 1, y: 0, duration: 0.7 }, 0.96)
-      .to(sticker, { autoAlpha: 1, scale: 1, rotate: -10, duration: 0.85, ease: 'back.out(1.8)' }, 1.08)
-      .to(cue, { autoAlpha: 1, y: 0, duration: 0.7 }, 1.17);
+      .to(spanTitle, { autoAlpha: 1, y: 0, duration: 0.6 }, 1.16)
+      .to(track, { autoAlpha: 1, duration: 0.5, ease: 'power1.out' }, 1.18)
+      .to(marks, { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.09 }, 1.2)
+      .to(cta, { autoAlpha: 1, scale: 1, y: 0, duration: 0.6, ease: 'back.out(2)', clearProps: 'transform' }, 1.42);
 
     // a tap, a key or a scroll skips ahead; return visits in the same session are brisk
     const pace = (v) => { intro.timeScale(v); rest.timeScale(v); };
@@ -94,18 +99,38 @@ export function init(app) {
     ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach((evt) => window.addEventListener(evt, hurry, { once: true, passive: true }));
   });
 
+  // The colours at the screen's edges (js/engine/edges.js), read off the finished picture. The attributes on #hero hold the resting
+  // screen of a phone; the ground without the film, and a wide screen, differ; and as the scene plays the wash at the top clears
+  // and the one under the place line comes up.
+  const hero = document.getElementById('hero');
+  const bare = root.classList.contains('no-webgl');
+  const wide = window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)');
+  const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+  const part01 = (p, a, b) => Math.round(Math.min(1, Math.max(0, (p - a) / (b - a))) * 8) / 8;      // in eight steps: the browser's bars need no more
+  let painted = '';
+  const edges = (p) => {
+    if (!hero) return;
+    const c = bare ? ['#20124f', '#7b35b9']
+      : wide.matches ? [mix('#4c0e64', '#520c68', part01(p, 0.04, 0.4)), mix('#6c22a0', '#2b1359', part01(p, 0.38, 0.58))]
+      : [mix('#271151', '#5b1067', part01(p, 0.04, 0.4)), mix('#8d29b3', '#2c155b', part01(p, 0.38, 0.58))];
+    if (c.join() === painted) return;
+    painted = c.join();
+    window.__site?.edges?.(c[0], c[1], hero);
+  };
+  edges(0);
+  wide.addEventListener?.('change', () => edges(0));
+
   if (reduced || !copy) return;
   // scroll: the copy lifts away while the camera pushes in on the island (js/world/world.js), then the place line arrives.
   // Every distance is a share of the pinned scroll, so no part of the hero is ever left without something on screen.
-  const hero = document.getElementById('hero'), pin = hero && hero.querySelector('.hero__pin'), place = one('place');
+  const pin = hero && hero.querySelector('.hero__pin'), place = one('place');
   const range = () => Math.max(1, hero.offsetHeight - window.innerHeight);
   const at = (a, b) => ({ trigger: hero, start: () => `top+=${Math.round(range() * a)} top`, end: () => `+=${Math.round(range() * (b - a))}`, scrub: true, invalidateOnRefresh: true });
   gsap.to(copy, { yPercent: -16, autoAlpha: 0, ease: 'none', immediateRender: false, scrollTrigger: at(0, 0.36) });
   if (pin) gsap.fromTo(pin, { '--copy-scrim': 1 }, { '--copy-scrim': 0, ease: 'none', immediateRender: false, scrollTrigger: at(0.04, 0.4) });
-  if (sticker) gsap.to(sticker, { yPercent: -60, opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: at(0.1, 0.36) });
-  gsap.to(cue, { opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: at(0, 0.12) });
   if (place) {
     gsap.fromTo(place, { autoAlpha: 0, y: 34 }, { autoAlpha: 1, y: 0, ease: 'none', immediateRender: false, scrollTrigger: at(0.4, 0.58) });
     if (pin) gsap.fromTo(pin, { '--place-scrim': 0 }, { '--place-scrim': 1, ease: 'none', immediateRender: false, scrollTrigger: at(0.38, 0.58) });
   }
+  if (!bare) app.ScrollTrigger?.create({ ...at(0, 1), onUpdate: (self) => edges(self.progress), onRefresh: (self) => edges(self.progress) });
 }

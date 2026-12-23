@@ -207,7 +207,7 @@ html:not(.js) .countdown { display: block; }
 html:not(.js) .countdown__static { display: block; margin-top: 0; }
 
 /* ---------- 5 · the three days ---------- */
-.inv-days { margin-top: var(--inv-gap); }
+.inv-days { margin-top: max(var(--inv-gap), calc(var(--nav-h) + 1.75rem)); }   /* "View events" lands here (#days): nothing of the countdown may show behind the bar above it */
 .inv-days__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; }
 .inv-days__title { font-family: var(--font-display); font-weight: 800; font-variation-settings: 'opsz' 96; font-size: var(--fs-h2); line-height: 0.92; letter-spacing: -0.045em; }
 .inv-days__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
@@ -319,6 +319,7 @@ html:not(.js) .countdown__static { display: block; margin-top: 0; }
 /* four across: every name gets the room of the two-line one, so the times below start on one line */
 @media (min-width: 900px), (orientation: landscape) and (min-width: 640px) { .day__name { min-height: 2.1em; } }
 .day__hour { display: inline-flex; align-items: center; min-height: 2rem; padding: 0.3rem 0.7rem; border-radius: var(--radius-pill); background: var(--turmeric); color: var(--ink); font-size: clamp(0.875rem, 3.9vw, calc(var(--u) * 0.9375)); font-weight: 700; line-height: 1; white-space: nowrap; }
+@media (max-width: 599px) { .days { margin-top: 1.25rem; row-gap: 1.25rem; } }   /* all four events within one screen of the button that leads here */
 @media (max-width: 379px) { .day__tags { gap: 0.25rem; } .day__tags > * { padding-inline: 0.55rem; } }
 .day__plan { display: grid; gap: 0.2rem; font-size: var(--fs-body); line-height: 1.35; color: var(--fg-muted); }
 @media (max-width: 599px) { .day__plan { font-size: 0.9375rem; } }

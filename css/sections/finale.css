@@ -33,7 +33,9 @@
 }
 
 /* ---------- the frame ---------- */
-.finale__pin { justify-items: center; align-items: start; text-align: center; padding: var(--f-top) var(--f-pad) 1.25rem; }
+.finale__pin { justify-items: center; align-items: start; text-align: center;
+  height: var(--screen, 100vh);      /* the largest viewport: the night and its scrims run on behind the browser's bars; the copy hangs from the top */
+  padding: calc(var(--f-top) + var(--safe-top, 0px)) max(var(--f-pad), var(--safe-right, 0px)) 1.25rem max(var(--f-pad), var(--safe-left, 0px)); }
 /* a soft pool of night behind the copy only: the sky, the star and the island stay clear */
 .finale__scrim {
   position: absolute; inset: 0; pointer-events: none;
@@ -334,8 +336,8 @@ html:not(.js) .finale__act--copy { display: none; }      /* copying needs the sc
 /* ==========================================================================
    still (reduced motion with the 3D frame held) and painted (no WebGL, no scripting): normal flow
    ========================================================================== */
-:is(html:not(.js), html.no-webgl, html.reduced) .finale { height: auto; min-height: 100vh; }
-:is(html:not(.js), html.no-webgl, html.reduced) .finale__pin { position: relative; height: auto; min-height: 100vh; min-height: calc(100 * var(--vh)); overflow: visible; }
+:is(html:not(.js), html.no-webgl, html.reduced) .finale { height: auto; min-height: var(--screen, 100vh); }
+:is(html:not(.js), html.no-webgl, html.reduced) .finale__pin { position: relative; height: auto; min-height: var(--screen, 100vh); overflow: visible; }
 :is(html:not(.js), html.no-webgl, html.reduced) .finale__scrim { display: none; }
 /* each beat carries its own pool of night */
 :is(html:not(.js), html.no-webgl, html.reduced) .finale__beat::before {
@@ -346,7 +348,7 @@ html:not(.js) .finale__act--copy { display: none; }      /* copying needs the sc
 html.reduced:not(.no-webgl) .finale__stage { display: block; }
 html.reduced:not(.no-webgl) .finale__stage::after { content: ''; display: block; height: 58vh; }      /* the room the goodbye stays for */
 html.reduced:not(.no-webgl) .finale__beat--star { margin-bottom: 62vh; }
-html.reduced:not(.no-webgl) .finale__beat--until { position: sticky; top: var(--f-top); }
+html.reduced:not(.no-webgl) .finale__beat--until { position: sticky; top: calc(var(--f-top) + var(--safe-top, 0px)); }
 /* painted: a night sky with a few stars, both beats together */
 :is(html:not(.js), html.no-webgl) .finale {
   background:
@@ -424,6 +426,9 @@ html.reduced:not(.no-webgl) .finale__beat--until { position: sticky; top: var(--
   position: relative; z-index: 2; margin-top: calc(-1 * var(--foot-r));
   border-radius: var(--foot-r) var(--foot-r) 0 0;
   background: var(--indigo); color: var(--jasmine);
+  /* the tab's colour goes on past the end of the page, so nothing shows behind the browser's bar or on the rubber band */
+  box-shadow: 0 1.5rem 0 var(--indigo), 0 3rem 0 var(--indigo), 0 4.5rem 0 var(--indigo), 0 6rem 0 var(--indigo), 0 7.5rem 0 var(--indigo);
+  padding: 0 var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
 }
 /* phones: the mark, "top" and the switch on one line, the note on two lines under them */
 .foot__in { width: 100%; max-width: var(--maxw); margin-inline: auto; padding: 0.6rem var(--gutter) 0.7rem; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.35rem 0.5rem; }

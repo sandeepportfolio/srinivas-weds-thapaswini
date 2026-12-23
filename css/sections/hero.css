@@ -28,56 +28,86 @@ html.js.opened .opener { display: none; }
 @media (prefers-reduced-motion: reduce) { .opener__line { stroke-dashoffset: 0; } .opener__dots circle { opacity: 0.95; } .opener__letters { opacity: 1; } }
 
 /* ---------- hero ---------- */
-.hero__pin { grid-template-rows: 1fr auto; padding-inline: var(--gutter); }
+.hero { --v: calc(var(--view, 100svh) / 100); }                 /* 1% of the smallest viewport: everything readable stays inside it */
+.hero__pin { height: var(--screen, 100lvh); grid-template-rows: var(--view, 100svh) 1fr; padding-inline: var(--gutter); }
 .hero__pin::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--copy-scrim, 1); background: linear-gradient(90deg, rgba(var(--scrim), 0.82) 0%, rgba(var(--scrim), 0.55) 30%, rgba(var(--scrim), 0) 56%); }
-@media (max-width: 899px) { .hero__pin::before { background: linear-gradient(180deg, rgba(var(--scrim), 0.85) 0%, rgba(var(--scrim), 0.6) 34%, rgba(var(--scrim), 0) 52%); } }
-.hero__copy { position: relative; align-self: center; display: flex; flex-direction: column; align-items: flex-start; width: min(100%, 46rem); padding-top: var(--nav-h); }
+@media (max-width: 899px), (max-aspect-ratio: 1/1) { .hero__pin::before { background: linear-gradient(180deg, rgba(var(--scrim), 0.88) 0%, rgba(var(--scrim), 0.66) 44%, rgba(var(--scrim), 0) 66%); } }
+.hero__copy { position: relative; align-self: center; display: flex; flex-direction: column; align-items: flex-start; width: min(100%, 46rem); padding-top: calc(var(--nav-h) + var(--safe-top, 0px)); }
 .hero__blessing { font-size: clamp(1.15rem, 1.7vw, 1.6rem); color: var(--accent); line-height: 1.4; font-weight: 600; }
 .hero__blessing i { font-style: normal; opacity: 0.55; padding-inline: 0.25em; }
-.hero__names { --fs: min(var(--fs-names), 19vh); font-size: var(--fs); margin-top: clamp(0.5rem, 1.6vh, 1.1rem); display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap; }
+.hero__names { --fs: min(var(--fs-names), 16.5 * var(--v)); font-size: var(--fs); margin-top: clamp(0.3rem, 1.2 * var(--v), 1.1rem); display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap; }
 .hero__mask { display: block; overflow: hidden; padding: 0.06em 0.06em 0.2em 0.02em; margin: -0.06em -0.06em -0.2em -0.02em; }
 .hero__name { display: block; }
 /* the second line is set to the width of the first: "weds" is a pink tag that fills exactly what Srinivas leaves free,
-   so the block stays 4.61em x 1.8em (js/world/islands/hero.js frames the island around those numbers) */
+   so the block stays 4.61em x 1.8em */
 .hero__row { display: flex; align-self: stretch; align-items: baseline; justify-content: space-between; }
 .hero__weds {
   display: inline-block; font-size: 0.41em; line-height: 1; letter-spacing: -0.035em; padding: 0.14em 0.36em 0.22em; margin-block: -0.6em; border-radius: 0.36em;
   background: var(--pink); color: var(--ink); box-shadow: 0.09em 0.11em 0 var(--rani); transform: rotate(-5deg); position: relative; top: -0.24em;
 }
-.hero__families { margin-top: clamp(0.9rem, 2.2vh, 1.4rem); color: var(--fg); letter-spacing: 0.3em; font-size: clamp(0.75rem, 0.62rem + 0.35vw, 0.875rem); opacity: 0.9; }
+.hero__families { margin-top: clamp(0.6rem, 1.7 * var(--v), 1.2rem); color: var(--fg); letter-spacing: 0.3em; font-size: clamp(0.75rem, 0.62rem + 0.35vw, 0.875rem); opacity: 0.9; }
 .hero__families i { font-style: normal; opacity: 0.5; padding-inline: 0.6em; }
-.hero__meta { margin-top: clamp(1rem, 2.6vh, 1.6rem); display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.hero__pill { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0.5rem 1.05rem; border-radius: 999px; background: var(--accent); color: var(--night); font-weight: 700; font-size: clamp(0.875rem, 0.8rem + 0.3vw, 1.0625rem); letter-spacing: -0.01em; line-height: 1; }
-.hero__pill--ghost { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--hair); }
-.hero__line { margin-top: clamp(1rem, 2.6vh, 1.6rem); color: var(--fg-muted); max-width: 27ch; font-size: clamp(1.0625rem, 0.9rem + 0.7vw, 1.5rem); }
-.hero__line em { color: var(--fg); }
 
-.hero__cue { position: relative; justify-self: start; align-self: end; margin-bottom: clamp(0.75rem, 2.4vh, 1.5rem); display: inline-flex; align-items: center; gap: 0.8rem; min-height: 2.75rem; }
-.hero__cue .label { color: var(--fg); }
-.hero__cue i { display: block; width: 2.5rem; height: 2px; border-radius: 2px; background: var(--accent); transform-origin: left; animation: cue 2.2s var(--ease-in-out) infinite; }
-@keyframes cue { 0% { transform: scaleX(0); } 55% { transform: scaleX(1); } 100% { transform: scaleX(1) translateX(120%); opacity: 0; } }
-
-/* the sticker: a spinning ring of type around the date */
-.hero__sticker { position: absolute; right: clamp(1.25rem, 4.5vw, 4.5rem); bottom: clamp(1.5rem, 6vh, 4rem); width: clamp(6.5rem, 10.5vw, 9.5rem); aspect-ratio: 1; display: grid; place-items: center; transform: rotate(-10deg); filter: drop-shadow(0.35rem 0.5rem 0 rgba(13, 6, 40, 0.35)); pointer-events: none; }
-.hero__sticker svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: sticker-spin 22s linear infinite; }
-.hero__sticker-disc { fill: var(--turmeric); }
-.hero__sticker-text { font-family: var(--font-text); font-weight: 800; font-size: 17.4px; letter-spacing: 0.115em; fill: var(--indigo); }
-.hero__sticker-num { position: relative; font-family: var(--font-display); font-weight: 800; font-variation-settings: 'opsz' 96; font-size: clamp(2.3rem, 3.7vw, 3.4rem); letter-spacing: -0.05em; line-height: 1; color: var(--indigo); transform: rotate(10deg); }
-@keyframes sticker-spin { to { transform: rotate(360deg); } }
-
-/* phones and portrait tablets: copy on top, island below */
-@media (max-width: 899px) {
-  .hero__copy { align-self: start; margin-top: clamp(0.5rem, 3vh, 2rem); width: 100%; }
-  .hero__names { --fs: min(16.2vw, 6.6rem, 12.5vh); }
-  .hero__line { max-width: 30ch; }
+/* The wedding day: a giant 14 in the turmeric of the lettering on the islands, with the day, the month and the place set beside it.
+   Everything in the lockup is a share of --d, the size of the numeral. (js/world/islands/hero.js measures this block to frame the island.) */
+.hero__when {
+  --d: min(13vw, 14rem, 20.5 * var(--v));
+  margin-top: clamp(0.9rem, 2.6 * var(--v), 2rem);
+  display: grid; grid-template-columns: auto auto; grid-template-rows: repeat(4, auto); justify-content: start; align-items: center; column-gap: calc(var(--d) * 0.13);
+  white-space: nowrap;
 }
-@media (max-width: 899px) { .hero__sticker { width: clamp(5rem, 22vw, 6.5rem); right: 1rem; bottom: 4.5rem; } .hero__sticker-num { font-size: clamp(1.7rem, 7.6vw, 2.3rem); } }
+.hero__date { display: contents; }
+.hero__num { grid-column: 1; grid-row: 1 / 5; font-family: var(--font-display); font-weight: 800; font-variation-settings: 'opsz' 96; font-size: var(--d); line-height: 0.76; letter-spacing: -0.03em; padding-right: 0.05em; color: var(--turmeric); text-shadow: 0.007em 0.0075em 0 var(--pink), 0.014em 0.0150em 0 var(--pink), 0.021em 0.0225em 0 var(--pink), 0.028em 0.0300em 0 var(--pink), 0.035em 0.0375em 0 var(--pink), 0.042em 0.0450em 0 var(--rani), 0.049em 0.0525em 0 var(--rani), 0.056em 0.0600em 0 var(--rani); }
+.hero__day { grid-column: 2; grid-row: 1; font-weight: 800; font-size: max(0.9375rem, var(--d) * 0.125); line-height: 1.1; letter-spacing: -0.01em; color: var(--turmeric); }
+.hero__dow { grid-column: 2; grid-row: 2; font-family: var(--font-display); font-weight: 800; font-variation-settings: 'opsz' 96; font-size: calc(var(--d) * 0.33); line-height: 0.98; letter-spacing: -0.045em; color: var(--fg); }
+.hero__month { grid-column: 2; grid-row: 3; font-family: var(--font-display); font-weight: 700; font-variation-settings: 'opsz' 96; font-size: calc(var(--d) * 0.225); line-height: 1.08; letter-spacing: -0.035em; color: var(--fg); }
+.hero__venue { grid-column: 2; grid-row: 4; margin-top: calc(var(--d) * 0.045); font-weight: 600; font-size: max(0.875rem, var(--d) * 0.108); line-height: 1.2; letter-spacing: -0.01em; color: var(--fg); }
+
+/* …and the three days around it, as three marks on one line, with the way in to all of them */
+.hero__more { margin-top: clamp(1rem, 3 * var(--v), 2.1rem); display: grid; justify-items: start; gap: clamp(0.9rem, 2.6 * var(--v), 1.75rem); width: min(100%, 34rem); }
+.hero__span { width: 100%; }
+.hero__span-title { font-weight: 700; font-size: clamp(0.9375rem, 0.85rem + 0.35vw, 1.125rem); line-height: 1.2; color: var(--fg); }
+.hero__days { margin-top: 0.7rem; display: grid; grid-template-columns: auto auto auto; justify-content: space-between; gap: 0.75rem; position: relative; list-style: none; padding: 0; }
+.hero__days::before { content: ''; position: absolute; left: 0.4rem; right: 0; top: 0.36rem; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(255, 246, 230, 0.42), rgba(255, 246, 230, 0.42) 70%, rgba(255, 246, 230, 0)); }
+.hero__days li { position: relative; display: grid; padding-top: 1.15rem; white-space: nowrap; line-height: 1.22; }
+.hero__days li::before { content: ''; position: absolute; left: 0.1rem; top: 0.08rem; width: 0.66rem; height: 0.66rem; border-radius: 0.14rem; background: var(--jasmine); transform: scaleY(0.66) rotate(45deg); }   /* a little island tile */
+.hero__days .is-day::before { background: var(--turmeric); width: 0.95rem; height: 0.95rem; left: 0; top: -0.06rem; box-shadow: 0.12rem 0.12rem 0 var(--pink); }
+.hero__days b { font-weight: 800; font-size: clamp(1rem, 0.92rem + 0.35vw, 1.1875rem); letter-spacing: -0.015em; color: var(--fg); }
+.hero__days .is-day b { color: var(--turmeric); }
+.hero__days span { font-weight: 500; font-size: clamp(0.875rem, 0.82rem + 0.25vw, 1rem); letter-spacing: -0.01em; color: var(--fg-muted); }
+.hero__cta { background: var(--pink); color: var(--ink); min-height: 3.25rem; padding-inline: 1.7rem 1.35rem; font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem); font-weight: 800; box-shadow: 0.22rem 0.28rem 0 var(--rani); }
+.hero__cta svg { animation: hero-nudge 1.9s var(--ease-in-out) infinite; }
+@keyframes hero-nudge { 0%, 55%, 100% { transform: none; } 75% { transform: translateY(0.22em); } }
+html.motion-paused .hero__cta svg { animation: none; }
+@media (prefers-reduced-motion: reduce) { .hero__cta svg { animation: none; } }
+
+/* phones, and any window taller than it is wide: copy on top, island below */
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .hero__copy { align-self: start; padding-top: calc(var(--nav-h) + var(--safe-top, 0px) + clamp(0.4rem, 2.4 * var(--v), 2rem)); width: 100%; }
+  .hero__names { --fs: min(16.2vw, 8rem, 10.6 * var(--v)); }
+  .hero__when { --d: min(33vw, 11rem, 17 * var(--v)); }
+  .hero__more { gap: clamp(0.75rem, 2 * var(--v), 1.5rem); margin-top: clamp(0.9rem, 2.4 * var(--v), 1.75rem); }
+}
+/* portrait tablets: the date and the three days stand side by side under the names */
+@media (min-width: 740px) and (max-aspect-ratio: 1/1) {
+  .hero__copy { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(2rem, 5.5vw, 5rem); justify-items: start; }
+  .hero__copy > * { grid-column: 1 / -1; }
+  .hero__copy > .hero__when { grid-column: 1; --d: min(17.5vw, 11.5rem); }
+  .hero__copy > .hero__more { grid-column: 2; align-self: center; margin-top: clamp(0.9rem, 2.6 * var(--v), 2rem); }
+}
+/* a phone on its side: names and date on the left half */
 @media (max-height: 520px) and (orientation: landscape) {
-  .hero__sticker { display: none; }
-  .hero__names { --fs: min(7.4vw, 17vh); }
-  .hero__line, .hero__families { display: none; }
-  .hero__copy { width: 50%; align-self: center; margin-top: 0; }
-  .hero__cue .label { display: none; }
+  .hero__pin::before { background: linear-gradient(90deg, rgba(var(--scrim), 0.82) 0%, rgba(var(--scrim), 0.6) 34%, rgba(var(--scrim), 0) 62%); }
+  .hero__copy { width: 56%; align-self: center; padding-top: calc(3.6rem + var(--safe-top, 0px)); padding-bottom: 0.5rem; }
+  .hero__names { --fs: min(6.6vw, 13.5 * var(--v)); margin-top: 0.2rem; }
+  .hero__blessing { font-size: 0.95rem; }
+  .hero__families, .hero__span-title, .hero__days span { display: none; }
+  .hero__when { --d: min(13vw, 25 * var(--v)); margin-top: 0.7rem; }
+  .hero__day, .hero__venue { font-size: 0.875rem; }
+  .hero__more { margin-top: 0.8rem; display: flex; align-items: center; gap: 1.4rem; width: 100%; }
+  .hero__span { flex: 0 1 15rem; }
+  .hero__days { margin-top: 0; }
+  .hero__cta { min-height: 2.75rem; flex: none; }
 }
 /* Without the film: paint the ground, and stand a small CSS island where the temple hill would be. */
 :is(html:not(.anim), html.no-webgl) .hero { background: linear-gradient(160deg, #20124f 0%, #7b35b9 100%); }
@@ -95,20 +125,26 @@ html.js.opened .opener { display: none; }
 .hero__toy svg { height: auto; overflow: visible; padding: 5%; box-sizing: border-box; }
 .hero__toy-line { stroke: var(--turmeric); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 .hero__toy-dots circle { fill: var(--jasmine); }
-@media (max-width: 899px) {
-  :is(html:not(.anim), html.no-webgl) .hero__toy { right: 50%; top: auto; bottom: clamp(4.5rem, 12vh, 7rem); translate: 50% 0; width: min(78vw, 40vh, 24rem); }
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  /* the page is ordinary flow here: the island takes its own row under the copy */
+  :is(html:not(.anim), html.no-webgl) .hero__pin { grid-template-rows: auto 1fr; padding-bottom: calc(1.5rem + var(--safe-bottom, 0px)); }
+  :is(html:not(.anim), html.no-webgl) .hero__toy { position: relative; right: auto; top: auto; translate: none; justify-self: center; align-self: center; width: min(66vw, 36vh, 24rem); margin-top: 0.5rem; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  :is(html:not(.anim), html.no-webgl) .hero__toy { right: 4vw; top: 50%; bottom: auto; translate: 0 -46%; width: min(40vw, 82vh); }
+  :is(html:not(.anim), html.no-webgl) .hero__toy { position: absolute; margin: 0; right: 4vw; top: 50%; bottom: auto; translate: 0 -46%; width: min(36vw, 76vh); }
 }
 
 /* ---------- second beat: the place line under the island ---------- */
-.hero__pin::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--place-scrim, 0); background: linear-gradient(0deg, rgba(var(--scrim), 0.9) 0%, rgba(var(--scrim), 0.62) 16%, rgba(var(--scrim), 0) 40%); }
-.hero__place { position: absolute; left: 50%; bottom: clamp(1.6rem, 6.5vh, 4.5rem); translate: -50% 0; width: min(100% - 2 * var(--gutter), 38rem); display: grid; justify-items: center; gap: clamp(0.4rem, 1.2vh, 0.75rem); text-align: center; pointer-events: none; opacity: 0; visibility: hidden; z-index: 1; }
+.hero__pin::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--place-scrim, 0); background: linear-gradient(0deg, rgba(var(--scrim), 0.9) 0%, rgba(var(--scrim), 0.62) calc(116% - var(--view, 100%)), rgba(var(--scrim), 0) calc(140% - var(--view, 100%))); }
+.hero__place { position: absolute; left: 50%; bottom: calc(100% - var(--view, 100svh) + max(clamp(1.6rem, 6.5 * var(--v), 4.5rem), var(--safe-bottom, 0px) + 0.75rem)); translate: -50% 0; width: min(100% - 2 * var(--gutter), 38rem); display: grid; justify-items: center; gap: clamp(0.4rem, 1.2vh, 0.75rem); text-align: center; pointer-events: none; opacity: 0; visibility: hidden; z-index: 1; }
 .hero__place-te { display: inline-block; white-space: nowrap; padding: 0.2em 0.5em 0.07em; border-radius: 0.3em; background: var(--turmeric); color: var(--ink); font-size: clamp(1.5rem, 3.4vw, 2.4rem); font-weight: 700; line-height: 1.34; rotate: -2.5deg; box-shadow: 0.1em 0.12em 0 var(--pink); }
 .hero__place-title { font-family: var(--font-display); font-weight: 800; font-variation-settings: 'opsz' 96; font-size: clamp(2.3rem, 6.4vw, 4.5rem); line-height: 0.95; letter-spacing: -0.045em; color: var(--jasmine); text-shadow: 0.035em 0.04em 0 var(--pink), 0.07em 0.08em 0 var(--rani), 0.09em 0.14em 0.4em rgba(var(--scrim), 0.6); }
 .hero__place-text { max-width: 24em; font-size: var(--fs-lead); line-height: 1.35; color: var(--jasmine); text-shadow: 0 0.06em 0.8em rgba(var(--scrim), 0.9); text-wrap: balance; }
-@media (max-height: 520px) and (orientation: landscape) { .hero__place { bottom: 0.9rem; gap: 0.3rem; } .hero__place-te { font-size: 1.2rem; } .hero__place-title { font-size: 1.9rem; } .hero__place-text { display: none; } }
+@media (max-height: 520px) and (orientation: landscape) { .hero__place { bottom: calc(100% - var(--view, 100svh) + max(0.9rem, var(--safe-bottom, 0px))); gap: 0.3rem; } .hero__place-te { font-size: 1.2rem; } .hero__place-title { font-size: 1.9rem; } .hero__place-text { display: none; } }
 /* it belongs to the scroll choreography: no film, no second beat */
 :is(html:not(.anim), html.no-webgl, html.reduced) .hero__place { display: none; }
 :is(html:not(.anim), html.no-webgl, html.reduced) .hero__pin::after { display: none; }
+
+/* The invitation slides up over this scene as a card with round corners: what shows in them is the wash above, never the bare film. */
+.hero::after { content: ''; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 3.5rem; background: #2c155b; pointer-events: none; }
+:is(html:not(.anim), html.no-webgl) .hero::after { display: none; }

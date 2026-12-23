@@ -529,7 +529,7 @@ function createWorld(ctx, first = 0) {
   // back into the order they have always been drawn in (the shadow pass walks the children as they come)
   scene.add(river, boat, route.group, groundType.group, bursts.mesh, ...islands.map((x) => x.holder));
 
-  let lastTime = 0, lastCamera = null;
+  let lastTime = 0, lastCamera = null, lastSi = -1;
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.7), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
   /** Called by the page with a tap position in NDC (-1..1): pops petals where the tap meets the island floor. */
   function tap(nx, ny) {
@@ -659,7 +659,11 @@ function createWorld(ctx, first = 0) {
     const LEAVE = 0.86, ARRIVE = 0.12;
     const si = Math.min(n - 1, Math.floor(s)), su = s - si;
     let i = si, travel = 0;
-    if (su > LEAVE && si < n - 1) travel = smootherstep(0, 1, (su - LEAVE) / (1 - LEAVE + ARRIVE));
+    // The last crossing has a whole page (Getting there) lying over it: the camera waits on the reception until the page
+    // has covered it, and stands on the closing's island from the start, so no part of the one shows behind the other.
+    const cut = si === n - 1 || (si === n - 2 && su > LEAVE);
+    if (cut) travel = 0;
+    else if (su > LEAVE && si < n - 1) travel = smootherstep(0, 1, (su - LEAVE) / (1 - LEAVE + ARRIVE));
     else if (su < ARRIVE && si > 0) { i = si - 1; travel = smootherstep(0, 1, (su + 1 - LEAVE) / (1 - LEAVE + ARRIVE)); }
     const next = Math.min(n - 1, i + 1);
     // linger on the island, then glide to the next one
@@ -687,8 +691,10 @@ function createWorld(ctx, first = 0) {
       const sa = subjects[i], sb = subjects[next];
       f.stage.shift.tx = f.portrait ? 0 : lerp(sa.x, sb.x, travel);
       f.stage.shift.ty = f.portrait ? lerp(sa.y, sb.y, travel) : -0.04;
-      if (f.time === 0 || f.reduced) { f.stage.shift.x = f.stage.shift.tx; f.stage.shift.y = f.stage.shift.ty; }
+      if (f.time === 0 || f.reduced || (cut && si !== lastSi)) { f.stage.shift.x = f.stage.shift.tx; f.stage.shift.y = f.stage.shift.ty; }
     }
+
+    lastSi = si;
 
     // ---- theme
     blendTheme(i, next, travel);
@@ -747,7 +753,7 @@ function createWorld(ctx, first = 0) {
       // so the next stop never peeks into the corner of the one being read.
       if (f.reduced) a = d > -(1 - LEAVE) ? 1 : 0;
       const near = clamp(1 - Math.abs(d - 0.3) / 1.4);
-      isl.holder.visible = d > -SEE_AHEAD && d < SEE_BEHIND;
+      isl.holder.visible = d > -SEE_AHEAD && d < SEE_BEHIND && !(k === n - 2 && si === n - 1);   // (the reception never stands behind the closing's words)
       if (!isl.holder.visible) continue;
       if (!isl.finished) finishIsland(k);
       mask |= 1 << k;

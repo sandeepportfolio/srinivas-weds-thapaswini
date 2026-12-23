@@ -1,19 +1,18 @@
 /* ==========================================================================
-   #travel — Getting there (the cream page between the indigo "at a glance" and the questions)
+   #travel — Getting there (the cream page between the 3D reception and the closing)
 
    A pocket guide in the toy-box's own language. The heading is set as wide as the page, with the
    river running under its last word, and straight below it the venue as one wide coral ticket. Beside the opening lines: two chunky weather tiles whose
    numerals roll, and an isometric toy map of the city (inline SVG, drawn with the same blocks as
    the 3D islands) that builds itself; a boat carries a lamp down its river as you scroll.
    Then an ink marquee of the three codes, three "ways in" as tickets led by those codes, six
-   numbered places, each with its own little toy, and the practical notes as sticker cards on a
-   turmeric panel, a toy perched on each. Every drawing is flat-shaded inline SVG projected from
+   numbered places, each with its own little toy. Every drawing is flat-shaded inline SVG projected from
    the same isometric grid as the world.
 
    Layout   one column on phones · from 620px places in twos · from 700px two tickets and a wide one ·
-            from 820px notes in twos · from 900px the map beside the opening lines and places in threes ·
+            from 900px the map beside the opening lines and places in threes ·
             from 1000px the top block squares up · from 1024px three tickets in a row · from 1200px
-            the weather as a hero · from 1240px the notes as three and two
+            the weather as a hero
    Motion   js/ui/travel.js. Nothing here is hidden without it; the loops below are ambient only,
             and each one rests while its own block is off screen (.tv-rest).
    ========================================================================== */
@@ -21,21 +20,17 @@
 .travel {
   --tv-ink: #1b1140;
   --tv-cream: #fff6e6;
-  --tv-r: clamp(1.75rem, 4vw, 3rem);
+  --tv-r: clamp(1.5rem, 4vw, 3rem);
   --tv-gap: clamp(4.25rem, 8.6vw, 7.75rem);
-  --tv-sticker: 0.1rem 0.14rem 0 rgba(27, 17, 64, 0.26);
-  background: var(--indigo);                 /* seen only behind the page's two round shoulders */
-  padding-block: clamp(5.25rem, 9.5vw, 8.25rem) clamp(4rem, 7.5vw, 6.5rem);
+  border-radius: var(--tv-r) var(--tv-r) 0 0;      /* the page slides over the 3D reception as a card */
+  padding-block: clamp(5.25rem, 9.5vw, 8.25rem) clamp(5.5rem, 9.5vw, 8.25rem);
 }
-.travel__ground { position: absolute; inset: 0; background: var(--bg); border-radius: var(--tv-r) var(--tv-r) 0 0; }
-.travel--flat .travel__ground { border-radius: 0; }
 .travel__inner { position: relative; }
 
 /* a word on a colour chip, as in the invitation */
 .tv-chip { display: inline-block; padding: 0.02em 0.28em 0.1em; margin-inline: -0.04em; border-radius: 0.3em; line-height: 1.02; white-space: nowrap; color: var(--tv-ink); }
 .tv-chip--a { background: var(--turmeric); rotate: -2.4deg; }
 .tv-chip--b { background: var(--pink); rotate: 2deg; }
-.tv-chip--c { background: #fff; rotate: -2.2deg; }
 .tv-chip--ink { background: var(--tv-ink); color: var(--tv-cream); rotate: -2deg; margin-right: 0.12em; }
 .tv-nb { white-space: nowrap; }
 
@@ -314,42 +309,6 @@
 .place__name { grid-area: name; margin-top: 0.4rem; font-family: var(--font-display); font-weight: 800; font-variation-settings: 'opsz' 40; font-size: clamp(1.35rem, 1.15rem + 0.9vw, 1.7rem); line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; overflow-wrap: break-word; }
 .place__body { grid-area: body; font-size: var(--fs-body); line-height: 1.45; color: var(--fg-muted); text-wrap: pretty; }
 
-/* ---------- 5 · practical notes ---------- */
-.tv-notes { position: relative; margin-top: var(--tv-gap); padding: clamp(1.6rem, 4.4vw, 3.25rem) clamp(0.9rem, 3.6vw, 3rem) clamp(1.3rem, 3.6vw, 3rem); border-radius: clamp(1.9rem, 4vw, 3rem); background: var(--turmeric); box-shadow: 0 0.65rem 0 #e8980e; }
-.tv-notes .tv-h { padding-inline: 0.35rem; }
-/* a packed suitcase perched on the panel's corner */
-.tv-notes__toy { position: absolute; right: clamp(0.9rem, 4.4vw, 3.6rem); top: -4rem; width: 4.4rem; pointer-events: none; rotate: 5deg; }
-.tv-notes__toy .toy { animation: tv-float 3.8s var(--ease-in-out) infinite alternate; }
-/* five sticker cards, each in its own colour, each with a small toy standing on its top edge */
-.notes { margin-top: clamp(3.4rem, 6vw, 4.4rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.7rem 1rem; }
-.note { --note: var(--pink); --edge: #de3f84; position: relative; min-width: 0; padding: 1.15rem 1.05rem 1.3rem; border-radius: 1.5rem; background: #fff; color: var(--tv-ink); box-shadow: 0 0.42rem 0 var(--edge); }
-.note--pack { --note: var(--turmeric); --edge: #d98a06; }
-.note--eat { --note: var(--coral); --edge: #c9321c; }
-.note--around { --note: var(--teal); --edge: #0b8f86; }
-.note--stay { --note: var(--lilac); --edge: #8a6be4; }
-.note--know { --note: var(--pink); --edge: #de3f84; }
-.note__label { display: inline-flex; align-items: center; min-height: 2rem; padding: 0.3rem 0.9rem; border-radius: var(--radius-pill); background: var(--tv-ink); color: var(--tv-cream); font-size: var(--fs-label); font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1; white-space: nowrap; rotate: -2deg; transform-origin: 0 100%; box-shadow: 0.14rem 0.17rem 0 var(--note); }
-.note__toy { position: absolute; right: 0.7rem; top: -2.5rem; width: 4.7rem; pointer-events: none; }
-.note__toy .toy { animation: tv-float 3.6s var(--ease-in-out) infinite alternate; }
-.note--eat .note__toy .toy { animation-delay: -0.8s; }
-.note--around .note__toy .toy { animation-delay: -1.6s; }
-.note--stay .note__toy .toy { animation-delay: -2.4s; }
-.note--know .note__toy .toy { animation-delay: -3.1s; }
-.note--eat .note__toy { top: -1.75rem; width: 5.5rem; }
-.note--around .note__toy { top: -3.1rem; }
-.note__body { margin-top: 0.95rem; display: grid; gap: 0.8rem; }
-.note__text { font-size: var(--fs-body); font-weight: 500; line-height: 1.45; color: var(--tv-ink); text-wrap: pretty; }
-.chips { display: flex; flex-wrap: wrap; gap: 0.5rem 0.45rem; }
-.chips li { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0.45rem 0.95rem; border-radius: 1.25rem; background: var(--note); font-size: 1.0625rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.008em; box-shadow: var(--tv-sticker); }
-.chips .chips__no { background: var(--tv-ink); color: var(--tv-cream); }      /* the one thing to leave at home */
-/* the one piece of advice in "Stay": a sticker of its own */
-.note__flag { justify-self: start; padding: 0.7rem 1rem 0.8rem; border-radius: 1.15rem; background: var(--note); font-size: 1.0625rem; font-weight: 700; line-height: 1.35; letter-spacing: -0.008em; text-wrap: balance; rotate: -0.8deg; box-shadow: var(--tv-sticker); }
-/* "Good to know": three facts, the figure first and large */
-.facts { display: grid; justify-items: start; gap: 0.5rem; }
-.facts li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.05rem 0.6rem; padding: 0.5rem 0.95rem 0.6rem; border-radius: 1.15rem; background: var(--note); box-shadow: var(--tv-sticker); }
-.facts b { order: -1; font-family: var(--font-display); font-weight: 800; font-variation-settings: 'opsz' 36; font-size: 1.5rem; line-height: 1.1; letter-spacing: -0.035em; white-space: nowrap; }
-.facts span { font-size: 1.0625rem; font-weight: 600; line-height: 1.25; }
-
 /* ---------- hover: tickets and cards lift, toys grow ---------- */
 @media (hover: hover) {
   .way:hover { translate: 0 -0.45rem; }
@@ -360,46 +319,8 @@
 }
 
 /* ==========================================================================
-   under 350px: the note toys shrink and stand a little higher, clear of the longest labels
+   620px and up: places in twos; from 700px two tickets and then a wide one
    ========================================================================== */
-@media (max-width: 349px) {
-  .note__toy { top: -2.6rem; width: 3.9rem; }
-  .note--eat .note__toy { top: -2rem; width: 4.6rem; }
-  .note--around .note__toy { top: -3.2rem; }
-  .facts b { font-size: 1.35rem; }
-}
-@media (min-width: 380px) and (max-width: 619px) {
-  .note__toy { top: -2.7rem; width: 5.1rem; }
-  .note--eat .note__toy { top: -1.9rem; width: 6rem; }
-  .note--around .note__toy { top: -3.4rem; }
-}
-
-/* ==========================================================================
-   620px and up: places in twos; from 700px two tickets and then a wide one; from 820px notes in twos
-   ========================================================================== */
-@media (min-width: 620px) {
-  .tv-notes__toy { top: clamp(-5.4rem, -6.6vw, -4.2rem); width: clamp(5.25rem, 9.4vw, 8.25rem); }
-  .notes { gap: 3rem 1rem; }
-  .note { padding-inline: 1.25rem; }
-  .note__toy { width: 5.8rem; top: -3rem; right: 1.1rem; }
-  .note--eat .note__toy { width: 6.9rem; top: -2.2rem; }
-  .note--around .note__toy { width: 6.2rem; top: -4.1rem; }
-}
-/* Notes in twos, "getting around" across both. The two that share the first row carry four rows of chips each
-   at every width from here up (the chips are a touch smaller while the cards are at their narrowest). */
-@media (min-width: 820px) {
-  .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .note { padding-inline: 1.05rem; }
-  .note--around { grid-column: 1 / -1; }
-  .note__toy { right: 0.7rem; }
-  .note--around .note__toy { right: 1.2rem; }
-}
-@media (min-width: 820px) and (max-width: 899px) {
-  .chips li { padding-inline: 0.8rem; font-size: 1rem; }
-}
-@media (min-width: 1100px) and (max-width: 1239px) {
-  .note--eat .chips { flex-direction: column; align-items: flex-start; }
-}
 /* two tickets and a wide one, once each of the two has room for its track diagram */
 @media (min-width: 700px) and (max-width: 1023px) {
   .tv-ways__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4.4rem 1.25rem; }
@@ -450,31 +371,6 @@
 /* while the three tickets are still narrow, the globe steps back so the "from abroad" pill always clears it */
 @media (min-width: 1024px) and (max-width: 1139px) {
   .way--abroad .way__toy { width: clamp(6.5rem, 37%, 12rem); top: -2.2rem; }
-}
-
-/* ==========================================================================
-   1240px and up: the notes sit as three and two
-   ========================================================================== */
-@media (min-width: 1240px) {
-  .notes { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3rem 1rem; }
-  .note--pack, .note--eat, .note--around { grid-column: span 2; }
-  .note--stay, .note--know { grid-column: span 3; }
-  .note__toy { width: 5.6rem; top: -2.9rem; }
-  .note--eat .note__toy { width: 6.8rem; top: -2.2rem; }
-  .note--around .note__toy { width: 5.6rem; top: -3.8rem; right: 0.7rem; }
-  /* the two wide cards: the words on the left, a large toy standing inside on the right */
-  .note--stay, .note--know { padding-right: clamp(10.5rem, 14vw, 12.5rem); }
-  .note--stay .note__toy, .note--know .note__toy { right: clamp(0.9rem, 1.6vw, 1.6rem); }
-  .note--stay .note__toy { top: 50%; width: clamp(8.75rem, 11.6vw, 10.4rem); margin-top: clamp(-5.4rem, -6.05vw, -4.55rem); }
-  .note--know .note__toy { top: 50%; width: clamp(7.4rem, 9.8vw, 8.8rem); margin-top: clamp(-4.55rem, -5.07vw, -3.83rem); }
-}
-@media (min-width: 1240px) and (max-width: 1319px) {
-  .chips li { padding-inline: 0.75rem; font-size: 1rem; }
-}
-@media (min-width: 1320px) {
-  .note__toy { width: 6.2rem; top: -3.2rem; }
-  .note--eat .note__toy { width: 7.4rem; top: -2.4rem; }
-  .note--around .note__toy { width: 6.2rem; top: -4.2rem; }
 }
 
 /* ==========================================================================

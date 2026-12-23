@@ -2,9 +2,9 @@
    The four event stops (#sangeet, #haldi, #wedding, #reception): the type beside each island.
 
    One compact component in four themes: a tilted date sticker with a rolling numeral, a "day n of 3"
-   chip with three little isometric tiles, a giant extruded title, one mood line, two chunky tiles
-   (where and when, what to wear) and the calendar button. Saturday and Sunday hold several
-   events: their first tile carries the day's running order (.event__plan), and every event in it is its own
+   chip with three little isometric tiles, a giant extruded title, one mood line, one chunky tile
+   (where and when) and the calendar button. Saturday and Sunday hold several
+   events: their tile carries the day's running order (.event__plan), and every event in it is its own
    calendar link. The wedding then steps through four ritual
    captions in the same place, with the Telugu name on a turmeric plaque as the star.
 
@@ -26,7 +26,7 @@
   --e-pill: var(--accent); --e-pill-fg: var(--e-ink);
   --e-hard: rgba(13, 6, 40, 0.6);   /* the hard "sticker" shadow */
   --e-label: var(--e-ink);          /* labels on the light tile */
-  --e-b: var(--pop); --e-b-fg: var(--e-ink);   /* the second, coloured tile */
+  --e-b: var(--pop); --e-b-fg: var(--e-ink);   /* the coloured tile */
   --e-btn: var(--fg); --e-btn-fg: var(--bg);
   --w: 4;                           /* width of the title's widest line in em: the title is sized to fit the column */
   --fit: 92cqi;                     /* ...up to this share of it: the island's side keeps a little air */
@@ -43,24 +43,30 @@
 .event--reception { --w: 4.4; --wm: 8.3; --e-side: #d6336c; --e-b: #ffc2d4; --e-label: #0b6c77; --e-btn: #fff6e6; --e-btn-fg: #0a3436; --e-hard: #052122; }
 
 /* ---------- the stage ---------- */
-.event__pin { align-items: center; justify-items: start; padding: calc(var(--nav-h) + 0.25rem) var(--gutter) clamp(1rem, 4vh, 2.5rem); }
-.event[data-subject='left'] .event__pin { justify-items: end; padding-right: var(--edge); }
+.event__pin { align-items: center; justify-items: start; padding: calc(var(--safe-top) + var(--nav-h) + 0.25rem) max(var(--gutter), var(--safe-right) + 0.5rem) calc(var(--spare) + max(clamp(1rem, 4vh, 2.5rem), var(--safe-bottom))) max(var(--gutter), var(--safe-left) + 0.5rem); }
+.event[data-subject='left'] .event__pin { justify-items: end; padding-right: max(var(--edge), var(--safe-right) + 0.5rem); }
 /* the stop rail lives in the right-hand gutter of landscape screens (css/sections/chrome.css): copy on that side stands clear of it */
 @media (min-aspect-ratio: 85/100) and (min-width: 768px) and (min-height: 520px) {
   .event[data-subject='left'] { --edge: max(var(--gutter), 6rem); --col: calc(40vw + var(--edge) - var(--gutter)); }   /* (the column keeps its width: it gives way toward the island instead) */
 }
+/* The pin fills the LARGEST screen (css/base.css); its padding keeps the copy inside the smallest one, clear of the browser's
+   bars. The wash is measured from that smallest view, stays at full strength below the words and runs on past the pin's
+   foot: whatever the bars do, the 3D ground never shows under them. */
+.event { --run: 40vh; }
+.event__pin { overflow-x: clip; overflow-y: visible; }
+.event:not(.is-staged) { overflow: clip; }      /* where the wash never fades (reduced motion) it stops with its own section */
 /* a soft directional scrim in the ground colour, on the copy's side only */
 .event__pin::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
+  content: ''; position: absolute; inset: 0 0 auto; height: calc(100% + var(--run)); pointer-events: none;
   background:
     linear-gradient(90deg, rgba(var(--scrim), 0.96) 0%, rgba(var(--scrim), 0.93) 24%, rgba(var(--scrim), 0.84) 35%, rgba(var(--scrim), 0.5) 45%, rgba(var(--scrim), 0.14) 53%, rgba(var(--scrim), 0) 60%);
-  /* faded toward the pin's top and bottom, so no hard edge shows while the pin slides in or out */
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0) 0, #000 15vh, #000 calc(100% - 9vh), rgba(0, 0, 0, 0) 100%);
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0) 0, #000 15vh, #000 calc(100% - 9vh), rgba(0, 0, 0, 0) 100%);
+  /* faded toward its top, and at its far end below the screen, so no hard edge shows while the pin slides in or out */
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0) 0, #000 15vh, #000 calc(100% - 20vh), rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0) 0, #000 15vh, #000 calc(100% - 20vh), rgba(0, 0, 0, 0) 100%);
   transition: opacity 0.55s var(--ease-out);
 }
 .event[data-subject='left'] .event__pin::before { transform: scaleX(-1); }
-.event.is-staged:not(.is-on) .event__pin::before { opacity: 0; }
+.event.is-staged:not(.is-on) .event__pin::before { opacity: 0; transition-duration: 0.35s; }
 .event__copy, .rituals { position: relative; z-index: 1; grid-area: 1 / 1; width: min(var(--col) - var(--edge), 40rem); }
 .event__copy { container: ecopy / inline-size; perspective: 56rem; }   /* depth for the tiles when they tip up */
 .event.is-staged .event__copy:not(.is-live) :is(.event__cal, .event__map) { pointer-events: none; }
@@ -131,9 +137,8 @@
 
 .event__mood { margin-top: var(--gap); max-width: 23em; text-shadow: 0 0.06em 0.7em rgba(var(--scrim), 0.7); }
 
-/* ---------- the two tiles ---------- */
+/* ---------- the tile ---------- */
 .event__cards { margin-top: calc(var(--gap) * 1.15); display: grid; gap: 0.75rem; perspective: 44rem; }
-@media (min-aspect-ratio: 85/100) and (min-width: 1340px) { .event__cards { grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr); } .event:is(.event--haldi, .event--wedding) .event__cards { grid-template-columns: minmax(0, 1fr); } }
 .event__card {
   border-radius: 1.4rem; padding: 0.95rem 1.15rem 1.1rem;
   background: var(--e-paper); color: var(--e-ink);
@@ -144,10 +149,6 @@
 .event__card dd { margin-top: 0.3rem; font-size: 1.0625rem; font-weight: 500; line-height: 1.4; letter-spacing: -0.006em; text-wrap: pretty; }
 .event__card--where { background: var(--e-b); color: var(--e-b-fg); }
 .event__card--where .label { color: inherit; opacity: 0.86; }
-/* the dress colours, as a little stack of counters */
-.event__dots { display: inline-flex; flex: none; padding-left: 0.4rem; }
-.event__dots i { display: block; width: 1.3rem; height: 1.3rem; margin-left: -0.4rem; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1.5px rgba(27, 17, 64, 0.22), 0 0 0 2.5px var(--e-paper), 0.1rem 0.14rem 0 2px rgba(27, 17, 64, 0.16); }   /* the ink edge keeps ivory and champagne visible on the cream tile */
-
 /* where: the map link, with a pin */
 .event__card dd.event__venue { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.8rem; margin-top: 0.2rem; }
 .event__map { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; margin-block: -0.35rem; color: inherit; font-weight: 700; line-height: 1.25; text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: currentColor; text-underline-offset: 0.2em; }
@@ -325,8 +326,8 @@
 @media (min-aspect-ratio: 16/10) and (max-height: 540px) { .event, .event[data-subject='left'] { --col: calc(45vw + var(--edge) - var(--gutter)); } }
 @media (min-aspect-ratio: 85/100) and (max-height: 540px) {
   .event { --gap: clamp(0.45rem, 2.4vh, 0.8rem); }
-  .event__pin { padding-top: var(--nav-h); padding-bottom: 0.75rem; }
-  .event__card--wear, .event__day { display: none; }
+  .event__pin { padding-top: calc(var(--safe-top) + var(--nav-h)); padding-bottom: calc(var(--spare) + max(0.75rem, var(--safe-bottom))); }
+  .event__day { display: none; }
   .event__date { font-size: 0.9375rem; padding: 0.5rem 1rem; }
   .event__title { font-size: min(var(--fit) / var(--wm), 17vh); }
   .event__mood { font-size: 1.0625rem; line-height: 1.32; }
@@ -354,19 +355,19 @@
    ========================================================================== */
 @media (max-aspect-ratio: 85/100) {
   .event { --gap: clamp(0.5rem, 1.25vh, 1rem); }
-  .event__pin, .event[data-subject='left'] .event__pin { align-items: end; justify-items: stretch; padding-top: var(--nav-h); padding-bottom: max(0.9rem, env(safe-area-inset-bottom)); }
+  .event__pin, .event[data-subject='left'] .event__pin { align-items: end; justify-items: stretch; padding-top: calc(var(--safe-top) + var(--nav-h)); padding-bottom: calc(var(--spare) + max(0.9rem, var(--safe-bottom))); }
   .event__pin::before, .event[data-subject='left'] .event__pin::before {
     transform: none; -webkit-mask-image: none; mask-image: none;
-    background: linear-gradient(0deg, rgba(var(--scrim), 0.97) 0%, rgba(var(--scrim), 0.94) 30%, rgba(var(--scrim), 0.72) 41%, rgba(var(--scrim), 0.28) 51%, rgba(var(--scrim), 0) 60%);
+    background: linear-gradient(180deg, rgba(var(--scrim), 0) calc(var(--view) * 0.4), rgba(var(--scrim), 0.28) calc(var(--view) * 0.49), rgba(var(--scrim), 0.72) calc(var(--view) * 0.59), rgba(var(--scrim), 0.94) calc(var(--view) * 0.7), rgba(var(--scrim), 0.97) calc(var(--view) * 1.0));
   }
   .event__copy, .rituals { width: 100%; }
 
-  /* tablets held upright: the date row across the top, then title and button on the left, the two tiles on the right.
-     Where the tiles are the taller column, the slack opens above the button, which stays level with their bottom edge. */
+  /* tablets held upright: the date row across the top, then title and button on the left, the tile on the right.
+     Where the tile is the taller column, the slack opens above the button, which stays level with its bottom edge. */
   .event__copy { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; column-gap: clamp(1.25rem, 4vw, 2.5rem); align-items: end; grid-template-areas: 'meta meta' 'title cards' 'mood cards' 'cta cards'; }
   .event__meta { grid-area: meta; flex-wrap: nowrap; } .event__title { grid-area: title; } .event__mood { grid-area: mood; align-self: start; } .event__cards { grid-area: cards; } .event__cta { grid-area: cta; }
   .event__title { font-size: min(50cqi / var(--w), 11vh); }
-  .event__cards { margin-top: var(--gap); grid-template-columns: minmax(0, 1fr); }   /* (the margin keeps the tiles off the date row when they are the taller column) */
+  .event__cards { margin-top: var(--gap); grid-template-columns: minmax(0, 1fr); }   /* (the margin keeps the tile off the date row when it is the taller column) */
   .event__mood { max-width: none; }
   .rituals { width: min(100%, 38rem); }
 }
@@ -376,9 +377,9 @@
   .event:is(.event--haldi, .event--wedding) .event__cards { margin-top: 0; }
   .event__card dd.event__span .event__long { display: none; }
   .event__card dd.event__span::first-letter { text-transform: uppercase; }
-  .event__pin::before, .event[data-subject='left'] .event__pin::before { background: linear-gradient(0deg, rgba(var(--scrim), 0.97) 0%, rgba(var(--scrim), 0.94) 22%, rgba(var(--scrim), 0.7) 31%, rgba(var(--scrim), 0.26) 40%, rgba(var(--scrim), 0) 48%); }
+  .event__pin::before, .event[data-subject='left'] .event__pin::before { background: linear-gradient(180deg, rgba(var(--scrim), 0) calc(var(--view) * 0.52), rgba(var(--scrim), 0.26) calc(var(--view) * 0.6), rgba(var(--scrim), 0.7) calc(var(--view) * 0.69), rgba(var(--scrim), 0.94) calc(var(--view) * 0.78), rgba(var(--scrim), 0.97) calc(var(--view) * 1.0)); }
 }
-/* phones: one column; the button rides beside the date, the two facts share one tight tile */
+/* phones: one column; the button rides beside the date, the tile is tight */
 @media (max-aspect-ratio: 85/100) and (max-width: 599px) {
   /* side by side, the sticker stays the only pill in its colour: the button takes the tile's cream (or the stop's pop) */
   .event--haldi     { --e-btn: #fff6e6; --e-btn-fg: #2b0a33; }
@@ -418,23 +419,21 @@
   .ritual__tag, .rituals__tags { display: none; }
 }
 @media (max-aspect-ratio: 85/100) and (max-width: 599px) and (max-height: 620px) {
-  .event__mood { display: none; }
+  .event:not(.event--reception) .event__mood { display: none; }   /* (the reception's line says which evening it is: it always shows) */
   .event__title { font-size: min(97cqi / var(--wm), 14vw, 8.4vh); }
   .ritual__te { font-size: min(13.1cqi, 6vh); }
   .ritual__text { font-size: 1.0625rem; line-height: 1.3; }
 }
 
 /* ==========================================================================
-   One tight tile instead of two, wherever the column is narrow or the screen is short: phones, small
-   tablets on their side, short windows. The second fact becomes a single line under a dashed fold.
-   (js/ui/events.js mirrors this query to animate the tile as one piece.)
+   A tight cream tile wherever the column is narrow or the screen is short: phones, small tablets on
+   their side, short windows.
    ========================================================================== */
 @media (max-aspect-ratio: 85/100) and (max-width: 599px), (min-aspect-ratio: 85/100) and (max-width: 1199px), (min-aspect-ratio: 85/100) and (max-width: 1339px) and (max-height: 760px), (min-aspect-ratio: 85/100) and (max-height: 640px) {
   .event__cards { grid-template-columns: minmax(0, 1fr); gap: 0; border-radius: 1.2rem; background: var(--e-paper); box-shadow: 0.24rem 0.28rem 0 var(--e-hard); }
   .event__card, .event__card--where { background: none; color: var(--e-ink); box-shadow: none; border-radius: 0; padding: 0.6rem 0.9rem; }
   .event__card dt { min-height: 1.3rem; }
   .event__card dd { margin-top: 0.15rem; }
-  .event__card--wear { border-top: 2px dashed rgba(27, 17, 64, 0.2); }
   .event--sangeet .event__card--where, .event--reception .event__card--where { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; padding-bottom: 0.3rem; }
   .event__card--where .label { color: var(--e-label); opacity: 1; }
   .event__card--where dt { min-height: 0; }
@@ -453,7 +452,7 @@
   .event:is(.event--haldi, .event--wedding) .event__card--where { display: block; padding-block: 0.3rem; }
   .event:is(.event--haldi, .event--wedding) .event__card--where dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .event__card dd.event__span, .event__hint { display: none; }
-  html.anim:not(.no-webgl) .event:is(.event--haldi, .event--wedding) .event__mood, html.anim:not(.no-webgl) .event .is-extra { display: none; }
+  html.anim:not(.no-webgl) .event .is-extra { display: none; }
   .event.event--wedding .event__card--where { padding-top: 0.75rem; }
   .event__card dd.event__moment { margin-top: 0.45rem; }
   .event__cal--slot { min-height: 2.75rem; grid-template-columns: 4.6rem minmax(0, 1fr) auto; gap: 0.5rem; }
@@ -461,18 +460,13 @@
   .event__time { font-size: 1.1875rem; }
   .event__item { font-size: 1.0625rem; }
 }
-/* shorter phones: those two days keep the hours and the place; the dress notes are in "At a glance" */
-@media (max-aspect-ratio: 85/100) and (max-width: 599px) and (max-height: 780px) {
-  html.anim:not(.no-webgl) .event:is(.event--haldi, .event--wedding) .event__card--wear { display: none; }
+/* Sunday's hours and the muhurtham's wording fill a phone's lower half: its mood line needs one of the larger phones */
+@media (max-aspect-ratio: 85/100) and (max-width: 411px), (max-aspect-ratio: 85/100) and (max-width: 599px) and (max-height: 700px) {
+  html.anim:not(.no-webgl) .event--wedding .event__mood { display: none; }
 }
 
-/* narrow phones, where Sunday's hours are three rows: the dress notes make room for the island here too */
-@media (max-aspect-ratio: 85/100) and (max-width: 405px) {
-  html.anim:not(.no-webgl) .event--wedding .event__card--wear { display: none; }
-}
-
-/* lower or narrower landscape windows: the running order needs the room of the mood line */
-@media (min-aspect-ratio: 85/100) and (max-height: 860px), (min-aspect-ratio: 85/100) and (max-width: 1199px) and (max-height: 860px) {
+/* low landscape windows: the running order needs the room of the mood line */
+@media (min-aspect-ratio: 85/100) and (max-height: 700px) {
   html.anim:not(.no-webgl) .event:is(.event--haldi, .event--wedding) .event__mood { display: none; }
 }
 
@@ -491,7 +485,7 @@
 
 /* shorter phones (360 x 740 and the like): every pixel under the island counts */
 @media (max-aspect-ratio: 85/100) and (max-width: 599px) and (max-height: 780px) {
-  .event__pin, .event[data-subject='left'] .event__pin { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  .event__pin, .event[data-subject='left'] .event__pin { padding-bottom: calc(var(--spare) + max(0.75rem, var(--safe-bottom))); }
   .event__card, .event__card--where { padding-block: 0.5rem; }
   .event__card dt { min-height: 1.2rem; }
 }

@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
       await page.waitForTimeout(350);
     }
     if (!vp.mobile) out.islands = await page.evaluate(() => { const f = window.__site.film; if (!f) return ['no film']; const w = f.ensure(0).world; return w ? w.islands.map((i) => (i.built ? 'ok' : 'MISSING:' + i.id)) : ['no world']; });
-    for (const sel of ['#invitation', '#glance', '#travel', '#faq']) {
+    for (const sel of ['#invitation', '#days', '#travel']) {
       await page.evaluate((s2) => { const el = document.querySelector(s2); if (el) window.__site.jump(el.getBoundingClientRect().top + scrollY); }, sel);
       await page.waitForTimeout(250);
     }

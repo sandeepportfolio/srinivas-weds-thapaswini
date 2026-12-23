@@ -2,7 +2,7 @@
 //
 // Staged (the 3D world is there): every block of copy owns one paused timeline that pops its pieces in:
 // the date sticker with a rolling numeral, the day tiles, the title letter by letter, the mood line, the
-// tiles tipping up, the button. The frame loop plays it when the stop arrives and reverses it, faster,
+// tile tipping up, the button. The frame loop plays it when the stop arrives and reverses it, faster,
 // just before the camera leaves for the next island (world.js: it leaves at 86% of a stop and has settled
 // by 12% of the next).
 // The wedding has five blocks in one place (the intro and four ritual captions) switched by WEDDING_BEATS.
@@ -114,14 +114,14 @@ function pop(gsap, tl, targets, from, to, at) {
 }
 
 /** The pop-in of an event's main block. Returns the paused timeline and everything it touches. */
-function introTimeline(gsap, b, { dir, portrait, single }) {
+function introTimeline(gsap, b, { dir, portrait }) {
   const el = b.el;
   const one = (s) => el.querySelector(s), all = (s) => Array.from(el.querySelectorAll(s));
   const sx = portrait ? 0 : -46 * dir;                      // landscape: pieces arrive from the copy's own side
   const date = one('.event__date'), strip = one('.event__date .event__roll-strip'), day = one('.event__day'), tiles = all('.event__tiles > i');
   const letters = all('.event__ch'), words = letters.length ? [] : all('.event__the, .event__word'), aka = one('.event__aka'), mood = one('.event__mood');
   const slots = all('.event__slot');                         // Saturday and Sunday: the day's running order
-  const cards = single ? all('.event__cards') : all('.event__card'), dots = all('.event__dots > i'), cta = one('.event__cta');
+  const cards = one('.event__cards'), cta = one('.event__cta');
   const tl = gsap.timeline({ paused: true });
   pop(gsap, tl, date, { scale: 0.3, rotation: -16 * dir, x: sx }, { duration: 0.55, ease: 'back.out(2)' }, 0);
   if (strip) tl.fromTo(strip, { yPercent: 0 }, { yPercent: -75, duration: 1.05, ease: 'back.out(1.25)' }, 0.08);
@@ -135,11 +135,10 @@ function introTimeline(gsap, b, { dir, portrait, single }) {
   pop(gsap, tl, words, { yPercent: 52, scale: 0.62, rotation: 7 * dir }, { duration: 0.8, ease: 'back.out(2)', stagger: 0.1 }, 0.14);
   pop(gsap, tl, aka, { scale: 0, rotation: 34 }, { duration: 0.6, ease: 'back.out(2.4)' }, 0.56);
   pop(gsap, tl, mood, { yPercent: 55, x: sx * 0.5 }, { duration: 0.6, ease: 'back.out(1.4)' }, 0.4);
-  pop(gsap, tl, cards, { rotationX: -82, yPercent: 26, transformOrigin: '50% 100%' }, { duration: 0.72, ease: 'back.out(1.6)', stagger: 0.11 }, 0.52);   // tiles tip up (perspective comes from the CSS)
-  if (dots.length) tl.fromTo(dots, { scale: 0 }, { scale: 1, duration: 0.4, ease: 'back.out(3)', stagger: 0.055 }, 0.88);
+  pop(gsap, tl, cards, { rotationX: -82, yPercent: 26, transformOrigin: '50% 100%' }, { duration: 0.72, ease: 'back.out(1.6)' }, 0.52);   // the tile tips up (perspective comes from the CSS)
   pop(gsap, tl, slots, { x: 26 * dir, scale: 0.94 }, { duration: 0.5, ease: 'back.out(1.6)', stagger: 0.09 }, 0.78);   // ...and the day's hours line up inside theirs
-  pop(gsap, tl, cta, { scale: 0.5, rotation: -7 * dir }, { duration: 0.55, ease: 'back.out(2.2)' }, single ? 0.2 : 0.76);
-  return { tl, targets: [date, strip, day, ...tiles, ...letters, ...words, aka, mood, ...all('.event__cards'), ...all('.event__card'), ...dots, ...slots, cta].filter(Boolean) };
+  pop(gsap, tl, cta, { scale: 0.5, rotation: -7 * dir }, { duration: 0.55, ease: 'back.out(2.2)' }, portrait ? 0.2 : 0.76);
+  return { tl, targets: [date, strip, day, ...tiles, ...letters, ...words, aka, mood, cards, ...slots, cta].filter(Boolean) };
 }
 
 /**
@@ -227,8 +226,6 @@ export function init(app) {
   if (!els.length) return;
 
   const mqPortrait = window.matchMedia('(max-aspect-ratio: 85/100)');
-  // the same query as the "one tight tile" block in events.css: there the two facts are one piece
-  const mqSingle = window.matchMedia('(max-aspect-ratio: 85/100) and (max-width: 599px), (min-aspect-ratio: 85/100) and (max-width: 1199px), (min-aspect-ratio: 85/100) and (max-width: 1339px) and (max-height: 760px), (min-aspect-ratio: 85/100) and (max-height: 640px)');
   let staged = !root.classList.contains('no-webgl');
 
   // ---------- describe every stop ----------
@@ -287,7 +284,7 @@ export function init(app) {
 
   const every = (fn) => stops.forEach((stop) => { stop.blocks.forEach((b) => fn(stop, b)); if (stop.chip) fn(stop, stop.chip); });
   const build = (stop, b) => {
-    const opts = { dir: stop.dir, portrait: mqPortrait.matches, single: mqSingle.matches, shared: !!stop.chip };
+    const opts = { dir: stop.dir, portrait: mqPortrait.matches, shared: !!stop.chip };
     const made = b.kind === 'intro' ? introTimeline(gsap, b, opts) : b.kind === 'chip' ? chipTimeline(gsap, b, opts) : ritualTimeline(gsap, b, opts);
     b.tl = made.tl; b.targets = made.targets;
   };
@@ -419,11 +416,25 @@ export function init(app) {
   }
   const settle = (b) => { b.drift.forEach(([set]) => set(0)); if (b.slide) b.slide(0); };
 
+  // ---------- the screen's edges (js/engine/edges.js) ----------
+  // data-edge-top / data-edge-bottom are a stop on a phone: the island's ground above, the wash behind the copy below.
+  // The wash is only there while the copy is, and on wide screens it stands at the side: then both edges are the ground,
+  // which is brighter at the foot of the picture than at its head (sampled from the finished frames).
+  const FOOT = { sangeet: '#bb1483', haldi: '#e2a146', wedding: '#e1602c', reception: '#039388' };
+  const edges = (stop) => {
+    if (staged && stop.key != null && mqPortrait.matches) window.__site?.edges?.(null, null, stop.el);
+    else window.__site?.edges?.(stop.el.dataset.edgeTop, FOOT[stop.id], stop.el);
+  };
+  const FLOW_TOP = { sangeet: '#c0288a', haldi: '#ffa82b', wedding: '#ff5a36', reception: '#12948a' };   // the painted panels' first colour on phones (events.css, flow mode)
+
   // ---------- flow mode (no WebGL): reveal each block once as it scrolls into view ----------
   const toFlow = () => {
     stops.forEach((stop) => {
       stop.el.classList.remove('is-staged', 'is-on');
       stop.key = null;
+      stop.el.dataset.edgeTop = FLOW_TOP[stop.id];
+      stop.el.dataset.edgeBottom = getComputedStyle(stop.el).getPropertyValue('--bg').trim();
+      window.__site?.edges?.(null, null, stop.el);
       const c = stop.chip;
       if (c) {                                                // every caption gets its own chip back
         gsap.killTweensOf([c.strip, ...c.tagEls]);
@@ -467,9 +478,10 @@ export function init(app) {
     if (b) { b.dy = dy; show(b, swap ? 0.24 : a ? 0.2 : 0, swap); }
     if (stop.chip) chipTo(stop.chip, b && b.kind === 'ritual' ? key : 0, a ? 0.2 : 0);
     stop.el.classList.toggle('is-on', key != null);
+    edges(stop);
   }
 
-  if (staged) stops.forEach((stop) => stop.el.classList.add('is-staged')); else toFlow();
+  if (staged) stops.forEach((stop) => { stop.el.classList.add('is-staged'); edges(stop); }); else toFlow();
 
   let lastY = window.scrollY;
   app.on('frame', (s) => {
@@ -488,7 +500,7 @@ export function init(app) {
   // the world can go away mid-visit (context lost): fall back to the painted panels
   app.on('nowebgl', () => { if (staged) { staged = false; toFlow(); } });
 
-  // entry directions and the one-tile layout depend on the screen's shape: rebuild when it changes
+  // entry directions depend on the screen's shape: rebuild when it changes
   const rebuild = () => {
     stops.forEach((stop) => stop.el.classList.remove('is-on'));      // idle loops off while GSAP re-reads resting poses
     every((stop, b) => {
@@ -498,9 +510,9 @@ export function init(app) {
       b.tl.progress(staged ? (b.on ? 1 : 0) : (b.shown ? 1 : 0));
       if (b.kind === 'chip') chipSnap(b);
     });
-    stops.forEach((stop) => stop.el.classList.toggle('is-on', staged && stop.key != null));
+    stops.forEach((stop) => { stop.el.classList.toggle('is-on', staged && stop.key != null); if (staged) edges(stop); });
   };
-  [mqPortrait, mqSingle].forEach((mq) => mq.addEventListener && mq.addEventListener('change', rebuild));
+  if (mqPortrait.addEventListener) mqPortrait.addEventListener('change', rebuild);
 
   // keyboard: a calendar or map link that is focused while its stop is off stage brings the stop on
   stops.forEach((stop) => {

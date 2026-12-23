@@ -39,7 +39,7 @@ Between and around the world, the page itself is **bold, colour-blocked and kine
 
 ### Page order
 
-`opener` → **hero** (world) → `invitation` (cream page) → **sangeet** → **haldi** → **wedding** → **reception** (world) → `glance` (indigo page) → `travel` (cream page) → `faq` (cream page) → **finale** (world) → footer.
+`opener` → **hero** (world) → `invitation` (cream page) → **sangeet** → **haldi** → **wedding** → **reception** (world) → `travel` (cream page) → **finale** (world) → footer.
 
 ## 2. Cultural rules (non-negotiable)
 
@@ -102,12 +102,17 @@ The dev server assembles `src/index.html` + partials on every request to `/`.
 - `app.reduced` / `html.reduced`: no scrubbed or ambient motion; everything simply visible.
 - Animate only `transform` and `opacity`. No `backdrop-filter` or `mix-blend-mode` over the 3D canvas. No layout reads in `frame` handlers.
 
+### The edges of the screen (phones)
+
+- Two heights (`css/tokens.css`): `--screen` is the largest the browser's bars allow, `--view` the smallest. Backgrounds, scrims and pinned stages fill `--screen`; words and controls stay inside `--view` and clear of `--safe-top/-bottom/-left/-right`. A `.chapter__pin` that sets its own bottom padding adds `var(--spare)`.
+- Every top-level section says which colours touch the screen's edges: `data-edge-top="#rrggbb" data-edge-bottom="#rrggbb"`. A section whose colours change calls `app.edges?.(top, bottom, sectionEl)`; an overlay such as the menu calls `app.edges?.(top, bottom)` and `app.edges?.(null)` when it closes. `js/engine/edges.js` turns them into theme-color, the page background and two edge strips, which is what each version of Safari colours its bars from.
+
 ### World sections in the DOM
 
 ```html
 <section class="chapter event event--sangeet" id="sangeet" data-chapter="sangeet" data-theme="sangeet"
          data-subject="right" data-subject-mobile="top" style="--len: 280" aria-labelledby="sangeet-title">
-  <div class="chapter__pin"> … copy … </div>   <!-- sticky, 100svh -->
+  <div class="chapter__pin"> … copy … </div>   <!-- sticky, var(--screen) -->
 </section>
 ```
 
@@ -117,11 +122,9 @@ The dev server assembles `src/index.html` + partials on every request to `/`.
 
 - **Opener**: a muggu (the line pattern drawn at a Telugu threshold) that draws itself, then the screen wipes away to the world. Modern: flat colour, bold shapes, quick.
 - **Hero** (copy left, island right; phones: copy top, island below): Telugu blessing, the names huge, family names, date and place pills, one line, scroll cue.
-- **Invitation** (cream): the invitation paragraph set big and confident, the Telugu heading and the couple's Telugu names, the Valentine line, a countdown that ticks, and **the four days** as a row of giant date tiles that link to their islands.
-- **Event copy** over the world (Sangeet, Haldi, Wedding, Reception): compact and bold: date pill, giant title, one mood line, what to wear, the "arrives with your invitation" line, add-to-calendar. The wedding then steps through four ritual captions (Telugu name large).
-- **At a glance** (indigo): four chunky day cards with dress colour swatches and calendar links; "save all four days".
-- **Getting there** (cream): Vijayawada by air / rail / from abroad, weather, six places, practical notes. Every fact and number in the partial was verified: keep them exactly.
-- **Questions** (cream): eight native `<details>`.
+- **Invitation** (cream): the invitation paragraph set big and confident, the Telugu heading and the couple's Telugu names, the Valentine line, a countdown that ticks, and **the three days** (`#days`) as a row of giant date tiles that link to their islands.
+- **Event copy** over the world (Sangeet, Haldi, Wedding, Reception): compact and bold: date pill, giant title, one mood line, times, the venue, add-to-calendar. The wedding then steps through four ritual captions (Telugu name large).
+- **Getting there** (cream): Vijayawada by air / rail / from abroad, weather, six places. Every fact and number in the partial was verified: keep them exactly.
 - **Finale** copy over the night island, then the footer.
 - **Chrome**: nav bar (T&S mark, date, Menu), full-screen menu, progress.
 
@@ -147,7 +150,7 @@ You have a real browser. **Look at your work, repeatedly**, at 1440×900, 1920×
 
 ```bash
 cd /home/user/srinivas-weds-thapaswini
-node tools/shot.cjs "http://127.0.0.1:4173/?skipintro&q=2&dpr=1&t=6" /abs/out.png --w 1440 --h 900 --sel "#glance" --wait 1200
+node tools/shot.cjs "http://127.0.0.1:4173/?skipintro&q=2&dpr=1&t=6" /abs/out.png --w 1440 --h 900 --sel "#travel" --wait 1200
 node tools/shot.cjs "http://127.0.0.1:4173/?skipintro&q=1&dpr=2&t=6" /abs/out.png --w 390 --h 844 --mobile --dpr 2 --chapter wedding --p 0.5 --wait 1500
 #   --chapter <id> --p <0..1>  jump into a world stop       --sel "<css>" [--offset px]  bring an element to the top
 #   --y <px> | --scroll <0..1>  raw scroll                   --full  full-page capture (page sections only)

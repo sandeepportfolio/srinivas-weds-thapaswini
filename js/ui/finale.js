@@ -180,6 +180,13 @@ function initBeats(app, root) {
   // give the position without touching the document, including the stretch before the pin has landed
   // (hold < 0) and the footer's push at the very end (hold > 1), where sample.hold itself stays clamped.
   const chapter = app.journey ? app.journey.chapters.find((c) => c.id === 'finale') : null;
+  // The pin is as tall as the largest viewport, so it lets go a little before c.end while the browser's bars are showing.
+  const pin = root.querySelector('.finale__pin');
+  let pinH = 0;
+  const size = () => { pinH = pin ? pin.offsetHeight : 0; };
+  size();
+  ScrollTrigger.addEventListener('refresh', size);
+  window.addEventListener('resize', size);
   let last = gsap.ticker.time;
   app.on('frame', (sample) => {
     const now = gsap.ticker.time;
@@ -216,7 +223,7 @@ function initBeats(app, root) {
     if (setScrim) { const v = Math.round(clamp(shown * 1.6) * 100) / 100; if (v !== veil) { veil = v; setScrim(v); } }
 
     // the footer pushes the pin up at the very end: the copy stays put above the island
-    const o = sample.id === 'finale' ? Math.max(0, Math.round(y - c.end)) : 0;
+    const o = sample.id === 'finale' ? Math.max(0, Math.round(y - (pinH ? c.top + c.height - pinH : c.end))) : 0;
     if (o !== over) { over = o; setStage(o); }
   });
 

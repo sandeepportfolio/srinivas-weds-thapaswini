@@ -1,4 +1,4 @@
-// Screenshot helper.  node tools/shot.cjs "<url>" out.png [--w 1440] [--h 900] [--dpr 1] [--wait 600] [--scroll 0.5 | --y 1200 | --chapter sangeet --p 0.5 | --sel "#faq" --offset 0] [--full] [--mobile] [--reduce] [--nojs]
+// Screenshot helper.  node tools/shot.cjs "<url>" out.png [--w 1440] [--h 900] [--dpr 1] [--wait 600] [--scroll 0.5 | --y 1200 | --chapter sangeet --p 0.5 | --sel "#travel" --offset 0] [--full] [--mobile] [--reduce] [--nojs]
 // Waits for window.__ready (set by the page / dev harness) before capturing. Prints console errors.
 const { chromium } = require('playwright');
 (async () => {

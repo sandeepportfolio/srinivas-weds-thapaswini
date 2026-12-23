@@ -4,10 +4,10 @@
    ========================================================================== */
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: auto; overflow-x: clip; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: auto; overflow-x: clip; background: #271151; }
 body {
   margin: 0;
-  background: var(--night);
+  background: #271151;   /* the hero's ground; js/engine/edges.js keeps it the colour of whatever is on screen */
   color: var(--fg);
   font-family: var(--font-text);
   font-size: var(--fs-body);
@@ -34,8 +34,23 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .skip:focus-visible { transform: none; }
 
 /* ---------- the film canvas ---------- */
-.film { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; display: block; background: var(--night); }
+.film { position: fixed; left: 0; top: 0; width: 100vw; height: var(--screen); z-index: 0; pointer-events: none; display: block; background: var(--night); }
 .page { position: relative; z-index: 1; }
+html.js .opener { height: var(--screen); }   /* (with inset: 0 the height wins over the bottom: the curtain never stops short) */
+
+/* ---------- the edges of the screen (js/engine/edges.js: why, and what Safari reads from them) ---------- */
+.edge {
+  position: fixed; left: 0; width: 100%; z-index: 110; pointer-events: none;
+  -webkit-mask-image: linear-gradient(var(--fade), #000, transparent); mask-image: linear-gradient(var(--fade), #000, transparent);
+}
+.edge--top { --fade: to bottom; top: 0; height: calc(var(--safe-top) + 14px); }
+.edge--bottom { --fade: to top; bottom: 0; height: calc(var(--safe-bottom) + 14px); }
+html.js, html.js body, .edge { transition: background-color 0.35s linear; }
+html:not(.ios) .edge { opacity: 0; }   /* only Safari on a phone or tablet reads them */
+
+/* ---------- where a link to a part of the page lands: clear of the bar ---------- */
+main [id] { scroll-margin-top: calc(var(--safe-top) + var(--nav-h) + 1rem); }
+main > [id] { scroll-margin-top: 0; }   /* whole sections carry their own room for it */
 html.no-webgl .film { display: none; }
 html.js:not(.film-on) .film { opacity: 0; }
 
@@ -129,13 +144,16 @@ em, .italic { font-style: normal; }
   color: var(--fg);
 }
 .chapter__pin {
+  /* The stage fills the largest screen; the padding keeps what is laid out in it inside the smallest. A section that
+     sets its own bottom padding adds var(--spare) to it. Absolute layers (inset: 0) cover the whole stage. */
   position: sticky; top: 0;
-  height: calc(100 * var(--vh));
+  height: var(--screen);
+  padding-bottom: var(--spare, 0px);
   display: grid;
   overflow: clip;
 }
 /* Without the film (no script, the script failed, or no WebGL) each chapter is an ordinary painted section. */
-:is(html:not(.anim), html.no-webgl) .chapter { height: auto; min-height: 100vh; background: var(--bg); }
+:is(html:not(.anim), html.no-webgl) .chapter { --spare: 0px; height: auto; min-height: 100vh; background: var(--bg); }
 :is(html:not(.anim), html.no-webgl) .chapter__pin { position: relative; height: auto; min-height: 100vh; }
 
 /* ---------- reveal start states (only once JS has confirmed it will animate) ---------- */
@@ -153,6 +171,3 @@ html.lenis, html.lenis body { height: auto; }
 
 /* "Pause motion" freezes every ambient CSS animation too */
 html.motion-paused *, html.motion-paused *::before, html.motion-paused *::after { animation-play-state: paused !important; }
-
-/* pages slide over the 3D world as cards */
-.glance { border-radius: clamp(1.5rem, 4vw, 3rem) clamp(1.5rem, 4vw, 3rem) 0 0; }

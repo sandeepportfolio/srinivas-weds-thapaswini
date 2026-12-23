@@ -11,6 +11,7 @@ const GROUND = {
   wedding: ['#9c0f2c', '#ff5a36'], reception: ['#0a3436', '#12948a'], finale: ['#0b082c', '#3d1e80'],
 };
 const LIGHT_THEMES = new Set(['haldi', 'paper']);
+const SPAN = new Set(['hero', 'invitation', 'travel']);            // here the date pill reads 12 to 14: no single day is on screen
 const DAY = { sangeet: 0, haldi: 1, wedding: 2, reception: 2 };   // place on the date pill's strip: 2 3 4 (the wedding and the reception share Sunday 14)
 
 const lumCache = new Map();
@@ -85,7 +86,7 @@ export function init(app) {
   });
 
   // ---------------------------------------------------------------- what is beneath us
-  let zones = [], knots = [], pts = [], vh = window.innerHeight, vw = window.innerWidth;
+  let zones = [], barMid = 34, knots = [], pts = [], vh = window.innerHeight, vw = window.innerWidth;
   let lums = Object.keys(GROUND).map((id) => GROUND[id].map(lum));
   let liveThemes = false, backdrop = null;
   const lin = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;   // a THREE.Color in the linear working space
@@ -116,6 +117,7 @@ export function init(app) {
       // flat: the ground of a page, or of a world section that is painted in css because there is no film
       return { id: el.id, top: r.top + y0, bottom: r.bottom + y0, light, world, flat: light ? 0.8 : world && g ? lum(g[0]) : 0.03 };
     });
+    barMid = Math.max(34, nav.offsetHeight - 34);   // the middle of the pills, below the phone's own status area
     readWorld();
     if (toggle) nav.style.setProperty('--menu-w', `${toggle.offsetWidth}px`);   // the tray's label docks beside the Menu pill
     if (!rail) return;
@@ -185,6 +187,7 @@ export function init(app) {
     stopEls.forEach((a) => { if (a.dataset.stop === id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
     links.forEach((a) => { if (id && a.hash === `#${id}`) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
     if (strip) strip.style.transform = `translateY(${(-100 / strip.children.length) * (DAY[id] ?? 2)}%)`;
+    nav.toggleAttribute('data-oneday', !!id && !SPAN.has(id));
     if (colours[id]) nav.style.setProperty('--here', colours[id]);
   }
   function drawRail(t) {
@@ -202,7 +205,7 @@ export function init(app) {
     const y = window.scrollY;
     if (!backdrop && app.film && looks < 400 && looks++ % 20 === 0) readWorld();   // the world may arrive a little after we do
     // tone of the pressable pills: indigo on light grounds, cream on dark ones (with a little hysteresis)
-    const L = groundLum(s, y, 0.5, 34 / Math.max(1, vh));
+    const L = groundLum(s, y, 0.5, barMid / Math.max(1, vh));
     const t = L > 0.36 ? 'light' : L < 0.26 ? 'dark' : tone;
     if (t !== tone) { tone = t; nav.dataset.tone = t; }
     // ground of the display pills: the bar's from the same reading, the tray's from where it stands (right edge, mid height)
@@ -242,7 +245,7 @@ export function init(app) {
   window.addEventListener('resize', remeasure);
   [trayMq, stripMq].forEach((mq) => { if (mq.addEventListener) mq.addEventListener('change', () => { railMode(); remeasure(); }); });
   const page = document.querySelector('main');
-  if (window.ResizeObserver && page) new ResizeObserver(remeasure).observe(page);   // an opened question moves everything below it
+  if (window.ResizeObserver && page) new ResizeObserver(remeasure).observe(page);
   app.on('built', readWorld);
 
   // ---------------------------------------------------------------- the menu
@@ -295,6 +298,9 @@ export function init(app) {
   // hover and press belong to the stylesheet; it takes over once the choreography has let go of the transforms
   const settle = () => { gsap.set([...mchips, ...nums, ...pops, ...layers], { clearProps: 'transform,opacity' }); mbar.classList.add('is-live'); menu.classList.add('is-live'); };
 
+  const hex = (c) => { const h = c.trim(); return /^#[0-9a-f]{6}$/i.test(h) ? h : '#1b1140'; };
+  const edgeColours = () => { const cs = getComputedStyle(menu); return [hex(cs.getPropertyValue('--indigo')), hex(cs.getPropertyValue('--base'))]; };
+
   function setOpen(next) {
     if (next === menuOpen) return;
     menuOpen = next;
@@ -304,6 +310,8 @@ export function init(app) {
     root.classList.toggle('menu-open', next);
     if (tl) { tl.kill(); tl = null; }
     const still = calm();
+    // the phone's own top and bottom areas take the menu's colours while it is open
+    if (next) window.__site?.edges?.(...edgeColours()); else window.__site?.edges?.(null);
     if (next) {
       const fresh = !menu.classList.contains('is-open');
       menu.classList.add('is-open');

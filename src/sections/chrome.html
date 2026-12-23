@@ -3,8 +3,8 @@
 <header class="nav" id="nav" data-tone="dark" data-deck="deep">
   <a class="nav__chip nav__mark" href="#top" data-chip aria-label="Thapaswini and Srinivas, back to the top"><span aria-hidden="true">T</span><span class="nav__amp" aria-hidden="true">&amp;</span><span aria-hidden="true">S</span></a>
 
-  <!-- the date, as a little odometer: the day rolls to 12, 13, 14 as the islands go by -->
-  <p class="nav__chip nav__chip--display nav__date nums" data-chip aria-hidden="true"><i class="nav__dot"></i><span class="nav__day">1<span class="nav__roll"><span class="nav__strip" data-roll><b>2</b><b>3</b><b>4</b></span></span></span><i class="nav__sep">·</i>02<i class="nav__sep">·</i>2027</p>
+  <!-- the date, as a little odometer: all three days over the opening pages, then the day rolls to 12, 13, 14 as the islands go by -->
+  <p class="nav__chip nav__chip--display nav__date nums" data-chip aria-hidden="true"><i class="nav__dot"></i><span class="nav__span"><span>12&#8201;–&#8201;</span></span><span class="nav__day">1<span class="nav__roll"><span class="nav__strip" data-roll><b>2</b><b>3</b><b>4</b></span></span></span><i class="nav__sep">·</i>02<i class="nav__sep">·</i>2027</p>
 
   <button class="nav__chip nav__toggle" id="menu-toggle" type="button" data-chip aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><span>Menu</span><span class="nav__burger" aria-hidden="true"><i></i><i></i></span></button>
 
@@ -26,7 +26,7 @@
 </header>
 
 <!-- js turns this into a modal dialog (role, aria-modal); without scripting it is a plain block of links.
-     Every slab carries a toy from the box: the four event stops their date as an extruded numeral, the four pages a little
+     Every slab carries a toy from the box: the four event stops their date as an extruded numeral, the two pages a little
      stack of isometric tiles (all of it decoration: the link's name is its text and its <time>). -->
 <div class="menu" id="menu">
   <div class="menu__wipe" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -44,9 +44,14 @@
         <li style="--c: #ffc531; --d: #e07f00; --e: #a85600"><a class="menu__link" href="#haldi"><span class="menu__num nums" aria-hidden="true">03</span><span class="menu__name menu__name--long">Haldi, Mehendi &amp;&nbsp;Sangeeth</span><time class="menu__date" datetime="2027-02-13"><span class="menu__dow">Sat</span> <span class="menu__dd">13</span> <span class="menu__mon">Feb</span></time><span class="menu__here" aria-hidden="true">You are here</span><span class="menu__toy menu__toy--num nums" aria-hidden="true"><span class="menu__pop"><b>13</b></span></span></a></li>
         <li style="--c: #ff5a36; --d: #b3142e; --e: #730a1f; --h: #ffc531"><a class="menu__link" href="#wedding"><span class="menu__num nums" aria-hidden="true">04</span><span class="menu__name">The wedding</span><time class="menu__date" datetime="2027-02-14"><span class="menu__dow">Sun</span> <span class="menu__dd">14</span> <span class="menu__mon">Feb</span></time><span class="menu__here" aria-hidden="true">You are here</span><span class="menu__toy menu__toy--num nums" aria-hidden="true"><span class="menu__pop"><b>14</b></span></span></a></li>
         <li style="--c: #12b5a6; --d: #0b6f72; --e: #06464a"><a class="menu__link" href="#reception"><span class="menu__num nums" aria-hidden="true">05</span><span class="menu__name">Reception</span><time class="menu__date menu__date--at" datetime="2027-02-14T18:00:00+05:30"><span class="menu__dow">Sun</span> <span class="menu__dd">14</span> <span class="menu__mon">Feb,</span> <span class="menu__at">6 pm</span></time><span class="menu__here" aria-hidden="true">You are here</span><span class="menu__toy menu__toy--num nums" aria-hidden="true"><span class="menu__pop"><b>14</b></span></span></a></li>
-        <li style="--c: #b79cff; --d: #6c3bd6"><a class="menu__link" href="#glance"><span class="menu__num nums" aria-hidden="true">06</span><span class="menu__name">At a glance</span><span class="menu__here" aria-hidden="true">You are here</span><span class="menu__toy menu__toy--stack menu__toy--glance" aria-hidden="true"><span class="menu__layer"><i class="tile"></i></span><span class="menu__layer"><i class="tile"></i></span><span class="menu__layer"><i class="tile"></i></span></span></a></li>
-        <li style="--c: #3ec27c; --d: #1a7a48"><a class="menu__link" href="#travel"><span class="menu__num nums" aria-hidden="true">07</span><span class="menu__name">Getting there</span><span class="menu__here" aria-hidden="true">You are here</span><span class="menu__toy menu__toy--stack menu__toy--travel" aria-hidden="true"><span class="menu__layer"><i class="tile"></i></span><span class="menu__layer"><i class="tile"></i></span><span class="menu__layer"><i class="tile"></i></span></span></a></li>
-        <li style="--c: #ffc2d4; --d: #e0356a; --h: #ffc531"><a class="menu__link" href="#faq"><span class="menu__num nums" aria-hidden="true">08</span><span class="menu__name">Questions</span><span class="menu__here" aria-hidden="true">You are here</span><span class="menu__toy menu__toy--stack menu__toy--faq" aria-hidden="true"><span class="menu__layer"><i class="tile"></i></span><span class="menu__layer"><i class="tile"><b>?</b></i></span></span></a></li>
+        <li class="menu__sun"><p class="menu__sun-t">Sunday 14 Feb, in order</p>
+          <ol class="menu__run">
+            <li><time class="nums" datetime="2027-02-14T09:00:00+05:30">9:00 am</time> <span>Kalyanothsavam</span></li>
+            <li><time class="nums" datetime="2027-02-14T18:00:00+05:30">6:00 pm</time> <span>Reception &amp; Dinner</span></li>
+            <li><time class="nums" datetime="2027-02-15T02:01:00+05:30">2:01 am</time> <span>Sumuhurtham<span class="menu__late">, that night</span></span></li>
+          </ol>
+        </li>
+        <li class="menu__last" style="--c: #3ec27c; --d: #1a7a48"><a class="menu__link" href="#travel"><span class="menu__num nums" aria-hidden="true">06</span><span class="menu__name">Getting there</span><span class="menu__here" aria-hidden="true">You are here</span><span class="menu__toy menu__toy--stack menu__toy--travel" aria-hidden="true"><span class="menu__layer"><i class="tile"></i></span><span class="menu__layer"><i class="tile"></i></span><span class="menu__layer"><i class="tile"></i></span></span></a></li>
       </ol>
     </nav>
 
