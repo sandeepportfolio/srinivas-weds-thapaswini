@@ -202,7 +202,7 @@ export function init(app) {
 
   let looks = 0;
   app.on('frame', (s) => {
-    const y = window.scrollY;
+    const y = s.y ?? window.scrollY;                       // the position main.js has just read: asking again could cost a layout
     if (!backdrop && app.film && looks < 400 && looks++ % 20 === 0) readWorld();   // the world may arrive a little after we do
     // tone of the pressable pills: indigo on light grounds, cream on dark ones (with a little hysteresis)
     const L = groundLum(s, y, 0.5, barMid / Math.max(1, vh));
@@ -242,7 +242,9 @@ export function init(app) {
   let raf = 0;
   const remeasure = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { measure(); if (menuOpen) fitTicker(); }); };
   ScrollTrigger.addEventListener('refresh', measure);
-  window.addEventListener('resize', remeasure);
+  // Only the width matters here: a phone's bars change the height many times during a scroll, and move nothing on the page
+  // (a window whose height really changes the sections is noticed by the observer below).
+  window.addEventListener('resize', () => { if (window.innerWidth !== vw) remeasure(); else vh = window.innerHeight; });
   [trayMq, stripMq].forEach((mq) => { if (mq.addEventListener) mq.addEventListener('change', () => { railMode(); remeasure(); }); });
   const page = document.querySelector('main');
   if (window.ResizeObserver && page) new ResizeObserver(remeasure).observe(page);
@@ -263,8 +265,9 @@ export function init(app) {
   const foot = menu.querySelector('.menu__foot');
   const ticker = menu.querySelector('[data-ticker]');
   const closer = document.getElementById('menu-close');
-  const pause = menu.querySelector('.menu__pause');
-  const moving = [...wipes, ...mchips, ...items, ...nums, ...pops, ...layers, foot, pause].filter(Boolean);
+  const pause = document.getElementById('menu-motion');
+  const music = document.getElementById('menu-music');           // its switch is worked by js/ui/music.js
+  const moving = [...wipes, ...mchips, ...items, ...nums, ...pops, ...layers, foot, pause, music].filter(Boolean);
   const CLEAN = 'transform,opacity,visibility';   // never 'all': the slabs carry their colours as inline custom properties
   let tl = null, held = [];
 
@@ -345,7 +348,8 @@ export function init(app) {
           }
         });
         if (foot) tl.fromTo(foot, { yPercent: 100, opacity: 1 }, { yPercent: 0, duration: 0.55, ease: 'back.out(1.2)' }, 0.5);
-        if (pause && !pause.hidden) tl.fromTo(pause, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(2.4)', clearProps: 'transform' }, 0.86);
+        const pills = [music, pause].filter((b) => b && !b.hidden);
+        if (pills.length) tl.fromTo(pills, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(2.4)', stagger: 0.07, clearProps: 'transform' }, 0.86);
       }
       const first = links[0] || closer;
       if (first) first.focus({ preventScroll: true });

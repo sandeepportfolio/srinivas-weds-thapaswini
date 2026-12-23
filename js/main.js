@@ -1,6 +1,7 @@
-// Boot. The film (the WebGL world) and the page are prepared side by side, and the curtain parts as soon as the first
-// island can be drawn and the first view (the hero and the bar) is ready. The sections below the fold are initialised
-// in idle time, or at once when the visitor heads for them.
+// Boot. The film (the WebGL world) and the page are prepared side by side, and the curtain parts on a page that is complete:
+// every section initialised and measured, every island built, compiled and drawn once out of sight. So nothing is made
+// while the visitor scrolls. All of it runs in short slices, so the opener keeps moving; and there is a limit to the wait
+// (EXTRA): on a very slow device the curtain parts anyway and the rest follows in tiny slices while the page is at rest.
 // Everything here is progressive enhancement: the HTML and CSS already show the whole invitation.
 import { gsap, ScrollTrigger, SplitText } from './lib/gsap.js';
 import Lenis from './lib/lenis.js';
@@ -36,6 +37,7 @@ const LOAD = {
     finale: () => import('./chapters/finale.js'),
   },
   ui: {
+    music: () => import('./ui/music.js'),
     chrome: () => import('./ui/chrome.js'),
     hero: () => import('./ui/hero.js'),
     invitation: () => import('./ui/invitation.js'),
@@ -44,12 +46,12 @@ const LOAD = {
     finale: () => import('./ui/finale.js'),
   },
 };
-const FIRST_VIEW = ['chrome', 'hero'];                                             // needed before the curtain parts
+const FIRST_VIEW = ['music', 'chrome', 'hero'];                                    // needed before the curtain parts
 const BELOW = ['invitation', 'events', 'travel', 'finale'];       // below the fold, in page order
 
 // Events that happen once (or describe a lasting state). A listener that subscribes afterwards, such as a section
 // initialised late, is still told, with the same payload.
-const STICKY = new Set(['open', 'opened', 'film-on', 'built', 'nowebgl', 'chapter']);
+const STICKY = new Set(['open', 'opened', 'part', 'film-on', 'built', 'nowebgl', 'chapter']);
 
 const app = {
   gsap, ScrollTrigger, SplitText, quality, reduced, root, params,
@@ -155,14 +157,24 @@ const curtainGone = () => {
   const cs = getComputedStyle(el);
   return cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) < 1;
 };
-const SETTLE = 850;                    // ms after 'opened' before idle work resumes (js/ui/hero.js: the copy is still landing)
+// How long the finished first picture may wait behind the curtain for the rest of the page and the world, counting what was
+// done for them before that. A phone of the last few years needs about half of it.
+const EXTRA = 1100;
+/** Gives the thread back: frames and touches first, then the next task. */
+const breathe = (() => {
+  const c = new MessageChannel(), q = [];
+  c.port1.onmessage = () => { const f = q.shift(); if (f) f(); };
+  return (f) => { q.push(f); c.port2.postMessage(0); };
+})();
 
 async function boot() {
   root.classList.toggle('reduced', reduced);
   if (!wantFilm) root.classList.add('no-webgl');
   root.classList.add('anim');
   gsap.config({ nullTargetWarn: false });
-  ScrollTrigger.config({ ignoreMobileResize: true });
+  // The page is measured when this script says so (once before the curtain parts, and when its width changes): ScrollTrigger's
+  // own refresh on load, on coming back to the tab or on a resize could fall into the middle of a scroll.
+  ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'none' });
 
   // 'boot' → 'opening' (the opener plays) → 'open' (the page is the visitor's)
   let phase = 'boot';
@@ -200,20 +212,43 @@ async function boot() {
   }
   let needsStill = true; // reduced-motion: draw only when something changed
   let behind = true;     // ...and the same behind the closed curtain (see the frame loop)
-  function resize(force) {
-    const w = window.innerWidth;
-    const h = (canvas && canvas.clientHeight) || window.innerHeight;
-    if (!force && quality.coarse && w === lastW && Math.abs(h - lastH) < 170) return; // mobile URL bar
-    lastW = w; lastH = h;
-    if (app.film) app.film.resize(w, h);
-    journey.measure(); edges.measure();
-    applySubject(true);
+  let viewH = window.innerHeight;
+  let place = null, placedY = -1;       // where the guest is (journey.placeAt), and the position it was last put back to
+  function sizeFilm() {
+    lastW = window.innerWidth;
+    lastH = (canvas && canvas.clientHeight) || window.innerHeight;
+    if (app.film) app.film.resize(lastW, lastH);
     needsStill = true; behind = true;   // the canvas has just been emptied
   }
-  resize(true);
+  function measureAll() {
+    const t0 = now();
+    ScrollTrigger.refresh();            // (its 'refresh' event measures the journey, the edges and the bar)
+    measure('refresh', t0);
+  }
+  sizeFilm();
+  journey.measure(); edges.measure(); applySubject(true);
+  // A phone's bars coming and going change only the height, and the stages do not depend on that (css/tokens.css: --screen):
+  // nothing at all happens then. A new width (the phone was turned) is answered at once, in the same frame, so the picture
+  // is never shown stretched; and the guest is put back to the same moment of the same section.
+  function reshape() {
+    const kept = place;
+    sizeFilm();
+    applySubject(true);
+    if (phase === 'boot') return;       // the page is measured before it opens
+    measureAll();
+    if (app.lenis) app.lenis.resize();   // (it would hold the page to the old length for a moment)
+    if (kept) { placedY = Math.min(journey.yOf(kept), Math.max(0, journey.pageHeight - viewH)); app.scrollTo(placedY, { immediate: true }); ScrollTrigger.update(); }
+  }
   let resizeTimer = 0;
-  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => resize(false), 120); });
-  window.addEventListener('orientationchange', () => setTimeout(() => resize(true), 250));
+  window.addEventListener('resize', () => {
+    viewH = window.innerHeight;
+    needsStill = true;
+    const w = window.innerWidth;
+    if (quality.coarse) { if (w !== lastW) reshape(); return; }
+    // a window being dragged wider: once, when it has stopped
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (window.innerWidth !== lastW || Math.abs(((canvas && canvas.clientHeight) || viewH) - lastH) > 1) reshape(); }, 120);
+  });
 
   // pointer parallax (fine pointers only; touch devices get a slow automatic sway instead)
   if (!quality.coarse && !reduced) {
@@ -235,28 +270,42 @@ async function boot() {
   }, { passive: true });
 
   // ---------- the film: fetched, built and compiled while the page gets ready below ----------
+  let filmOnAt = 0;
   let filmLive = false;                // its shaders are compiled: frames can be drawn without stalling
   let firstFrame;                      // the first frames have been handed to the GPU...
   const firstFramePromise = new Promise((r) => { firstFrame = () => { if (!firstFrame.done) { firstFrame.done = true; mark('first-frame'); r(); } }; });
   let gpuDone;                         // ...and the GPU has finished them
-  const gpuDonePromise = new Promise((r) => { gpuDone = () => { if (!gpuDone.done) { gpuDone.done = true; mark('gpu'); r(); showFilm(); } }; });
+  const gpuDonePromise = new Promise((r) => { gpuDone = () => { if (!gpuDone.done) { gpuDone.done = now(); if (app.film) ahead += app.film.spent; mark('gpu'); r(); limit(); showFilm(); } }; });
+  let whole;                           // ...and everything else is ready too, or has had its time (EXTRA)
+  const wholePromise = new Promise((r) => { whole = () => { if (!whole.done) { whole.done = true; mark('whole'); r(); showFilm(); } }; });
+  let ahead = 0;                       // ms spent on the rest of the page and the world before the first picture was ready
+  /** The curtain could part now if only the first picture mattered: the rest has EXTRA ms from here. */
+  function limit() {
+    if (limit.on || !gpuDone.done || phase === 'boot') return;
+    limit.on = true;
+    setTimeout(whole, Math.max(0, Math.max(openAt + 880, gpuDone.done) + Math.max(500, EXTRA - ahead) - now()));
+  }
   // The canvas is revealed (under the still closed curtain) only once its first frames are really there. While it is
   // invisible the page never has to wait for the GPU; a visible canvas with unfinished frames holds every paint back.
   // Event 'film-on', app.filmOn: the opener waits for it before it parts the panels.
   function showFilm() {
-    if (app.filmOn || phase === 'boot' || !gpuDone.done) return;
+    if (app.filmOn || phase === 'boot' || !gpuDone.done || !whole.done) return;
     app.filmOn = true;
+    filmOnAt = now();
     root.classList.add('film-on');
     app.emit('film-on');
   }
   function dropFilm() {
+    const lost = app.film;
     app.film = null;
+    if (lost) lost.stop();
     firstFrame();
     gpuDone();
+    whole();
     if (root.classList.contains('no-webgl')) return;
     root.classList.add('no-webgl');
     app.emit('nowebgl');
-    ScrollTrigger.refresh();
+    if (phase !== 'boot') measureAll();
   }
   let gaveUp = false;                  // the 3D code did not arrive in time: the painted ground stays
   function giveUp() {
@@ -274,50 +323,104 @@ async function boot() {
     if (gaveUp) return;
     mark('modules');
     filmSince = now();
-    const film = createFilm({ canvas, quality, modules });
+    const film = createFilm({ canvas, quality, modules, sliced: true });
     mark('film');
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); dropFilm(); });
     film.activeIndex = journey.sample().index;
     app.film = film;
-    resize(true);
-    const compiled = film.prepare(film.activeIndex);   // builds the first island now; resolves when its shaders are ready
-    mark('world');
-    compiled.then(() => { if (app.film === film) { mark('programs'); filmLive = true; } });
+    sizeFilm(); applySubject(true);
+    // the island the page opens on, first; resolves when its shaders are ready
+    film.prepare(film.activeIndex, () => furnish(film)).then(() => { if (app.film === film) { mark('programs'); filmLive = true; } });
   }).catch((e) => {
     console.error('[film] unavailable, using the painted fallback', e);
     dropFilm();
     try { canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); } catch (err) { /* nothing to free */ }
   });
 
+  /**
+   * The rest of the world, once the first view has been asked for. Behind the curtain it is done as fast as it goes. If
+   * the curtain has parted already (EXTRA), what is left waits until the page is at rest, or a page section hides the film, and
+   * goes on in slices too short to be felt; only an island that is missing on screen is worked on at any time.
+   */
+  let lastMove = -1e9, touching = false, hidden = false;
+  async function furnish(film) {
+    await Promise.race([lazy.settled, wait(bare ? 0 : 1500)]);      // (the page's own sections first: they are needed first)
+    const t0 = now();
+    const pace = () => {
+      if (!app.filmOn) return { budget: 14, hold: 0 };
+      if (film.wanted()) return { budget: 14, hold: 0, gentle: true, brisk: true };      // a bare floor on screen is worse than a slow frame
+      const rest = !touching && now() - lastMove > 300 && now() - filmOnAt > 1500;
+      return { budget: 4, hold: rest || hidden ? 0 : 120, gentle: true };
+    };
+    const all = await film.complete(pace);
+    if (!all || app.film !== film) return whole();
+    measure('furnish', t0);
+    if (!app.filmOn && !reduced) {
+      // How heavy is a frame here? Two whole ones, finished by the GPU, say so; the picture's quality is settled on that,
+      // before anyone has seen it (engine/stage.js).
+      await film.stage.drawn(1500);
+      if (!app.filmOn && app.film === film) {
+        const t = now(), s = journey.sample();
+        for (let i = 0; i < 2; i++) film.render(s, app.time, 1 / 60, 16, 0);
+        await film.stage.drawn(1000);
+        if (!app.filmOn) film.stage.judge((now() - t) / 2);
+      }
+    }
+    needsStill = true; behind = true;
+    // two frames of the first view again, and then the curtain may part
+    if (!app.filmOn) {
+      await new Promise((r) => { let k = 0; const f = () => { behind = true; if (++k > 2) { gsap.ticker.remove(f); r(); } }; gsap.ticker.add(f); });
+      await film.stage.drawn(1000);
+    }
+    whole();
+    app.emit('built');
+  }
+
   // ---------- the frame loop ----------
   let activeId = null;
   let framesDrawn = 0;
   let lastY = -1;
+  let relieved = false;
   app.on('redraw', () => { needsStill = true; behind = true; });
-  window.addEventListener('resize', () => { needsStill = true; });
 
-  gsap.ticker.add((t, deltaMs) => {
+  // Everything that has to be read from the page is read here, once, before anything has been written in this frame (the
+  // loop runs ahead of GSAP's own): one scroll position per frame, and no reading of sizes at all.
+  const loop = (t, deltaMs) => {
     if (app.lenis) app.lenis.raf(t * 1000);
     if (document.hidden) return;
-    lazy.tick();
     const dt = Math.min(0.05, deltaMs / 1000);
     const y = window.scrollY;
     const sample = journey.sample(y);
-    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    sample.viewH = viewH; sample.touching = touching;
+    const max = Math.max(1, journey.pageHeight - viewH);
+    const moved = y !== lastY;
+    if (moved) {
+      lastY = y; behind = true; lastMove = now();
+      if (Math.abs(y - placedY) > 2) { place = journey.placeAt(y); placedY = -1; }
+    }
     app.progress = clamp(y / max);
     app.emit('frame', sample);
-    edges.tick(y, sample, y > max / 2 && y >= max - window.innerHeight);
+    edges.tick(y, viewH, sample, y > max / 2 && y >= max - viewH);
 
-    if (sample.id !== activeId) {
+    hidden = sample.covered;
+    const arrived = sample.id !== activeId;
+    if (arrived) {
       activeId = sample.id;
       root.dataset.chapter = activeId;
       if (app.film) { app.film.activeIndex = sample.index; applySubject(framesDrawn < 2); }
       app.emit('chapter', sample);
       needsStill = true; behind = true;
     }
-    if (y !== lastY) { lastY = y; behind = true; }
     if (!app.film || !filmLive) return;
-    if (sample.covered && framesDrawn > 2) return; // an editorial page hides the whole canvas
+    // Deep under a page section nothing of the canvas can come into view for a while: it is not drawn (but for the moment
+    // the stop changes), and a device that is behind may have its picture made lighter here, where the change cannot be seen.
+    if (!sample.deep) relieved = false;
+    else if (framesDrawn > 2) {
+      if (!relieved && app.started) { relieved = true; app.film.stage.relieve(); }
+      if (!arrived) return;
+    }
+    // (closer to its edge the picture is kept up to date, but only while the page is moving)
+    if (sample.covered && framesDrawn > 2 && !arrived && now() - lastMove > 400) return;
 
     if (reduced) {
       // no camera travel, no ambient motion: one composed still per chapter, plus the colour veil
@@ -333,11 +436,12 @@ async function boot() {
     if (!app.started && framesDrawn >= 2 && !behind) return;
     behind = false;
     if (app.started && !app.paused) app.time += dt;
-    const vel = app.lenis ? app.lenis.velocity / Math.max(1, window.innerHeight) * 60 : 0;
+    const vel = app.lenis ? app.lenis.velocity / Math.max(1, viewH) * 60 : 0;
     app.film.render(sample, app.time, app.paused ? 0.0001 : dt, deltaMs, vel);
     // two frames put the whole first island on the GPU (phones refresh the shadow map on the second)
     if (++framesDrawn === 2) { firstFrame(); app.film.stage.drawn(gpuPatience()).then(gpuDone); }
-  });
+  };
+  gsap.ticker.add(loop, false, true);
 
   // ---------- the page ----------
   const initSection = (name, m) => {
@@ -351,67 +455,49 @@ async function boot() {
     measure('init-' + name, t0);
   };
 
-  // A full ScrollTrigger refresh visits the top of the page and comes back, which can cut a touch fling short and
-  // costs a long task: it waits for a quiet moment (not during the opener, not while the page is being scrolled).
-  let refreshWanted = false, refreshTimer = 0, lastScrollAt = -1e9, touching = false;
-  const afterRefresh = [];
-  function refreshWhenQuiet(then) {
-    if (then) afterRefresh.push(then);
-    refreshWanted = true;
+  // A full ScrollTrigger refresh visits the top of the page and comes back, which can cut a touch fling short: after the
+  // page has opened there is none, unless something that came late (a font, a script) has changed the height of the page,
+  // and then it waits for a quiet moment.
+  let refreshTimer = 0;
+  function refreshWhenQuiet() {
     clearTimeout(refreshTimer);
-    const busy = phase === 'opening' || touching || now() - lastScrollAt < 200 || (app.lenis && app.lenis.isScrolling);
-    if (busy) { refreshTimer = setTimeout(refreshWhenQuiet, 220); return; }
-    refreshWanted = false;
-    const t0 = now();
-    ScrollTrigger.refresh();
-    journey.measure(); edges.measure();
-    measure('refresh', t0);
-    afterRefresh.splice(0).forEach((fn) => fn());
+    if (phase === 'boot') return;
+    if (phase === 'opening' || touching || now() - lastMove < 400) { refreshTimer = setTimeout(refreshWhenQuiet, 220); return; }
+    if (Math.abs(document.documentElement.scrollHeight - journey.pageHeight) > 1) measureAll();
   }
   window.addEventListener('touchstart', () => { touching = true; }, { passive: true });
   ['touchend', 'touchcancel'].forEach((evt) => window.addEventListener(evt, (e) => { touching = e.touches && e.touches.length > 0; }, { passive: true }));
 
-  // The sections below the fold. Each one sets its own hidden start states when it is initialised, so that has to happen
-  // before the visitor can see it: in idle slices (one module per slice) while the page is otherwise waiting, at a brisk
-  // pace as soon as the page is scrolled, and all at once for anything that jumps (a link, the keyboard, a deep link).
+  // The sections below the fold: one per task, back to back, each as soon as its script is here, all of them before the
+  // curtain parts. Anything that jumps (a link, the keyboard, a deep link) finishes them at once.
   const lazy = (() => {
     const tasks = [...BELOW.map((name) => ({ name, run: (m) => initSection(name, m) })), { name: 'reveal', run: (m) => { if (m && m.initReveals) m.initReveals(app); } }];
-    let next = 0, finished = false, wanted = false, brisk = false, urgent = false;
-    let idleId = 0, timerId = 0;
+    let next = 0, finished = false, wanted = false, urgent = false, queued = false;
     let settle; const settled = new Promise((r) => { settle = r; });
-    const hasIdle = !!window.requestIdleCallback;
     function one() {                     // false: the next module has not arrived yet
       const t = tasks[next];
       if (!(t.name in arrived)) return false;
       next++;
+      const t0 = now();
       try { t.run(arrived[t.name]); } catch (e) { console.error(`[ui:${t.name}]`, e); }
+      if (!gpuDone.done) ahead += now() - t0;
       if (next === tasks.length) {
         finished = true;
         mark('sections');
-        journey.measure(); edges.measure();
-        refreshWhenQuiet(settle);
+        refreshWhenQuiet();              // (before the curtain parts, boot() measures the page itself)
+        settle();
       }
       return true;
     }
-    // While the curtain is closed a slice may only use time in which the page is waiting anyway: for the 3D code to
-    // arrive and the GPU to compile it, or for the opener's minimum. Once the film is ready to draw its first two
-    // frames nothing gets in their way.
-    const waiting = () => (firstFrame.done ? now() < MINIMUM_AT - 140 : !filmLive || framesDrawn >= 2);
-    // ...and during the opener only if it is itself standing still, waiting for the GPU with its flame lit
-    const held = () => !app.filmOn && now() > openAt + 950;
-    let resumed = false, sliceAt = 0;    // resumed: 'opened' has passed and the hero has settled
-    const allowed = () => brisk || resumed || (phase === 'boot' ? waiting() : phase === 'opening' && held());
     function slice() {
-      idleId = timerId = 0;
+      queued = false;
       if (finished || !wanted) return;
-      if (!allowed()) { if (phase !== 'open') schedule(); return; }   // (after 'opened': start() carries on)
-      sliceAt = now();
       if (one()) schedule();                                         // (else the module's arrival does)
     }
     function schedule() {
-      if (finished || !wanted || idleId || timerId) return;
-      if (brisk || !hasIdle) timerId = setTimeout(slice, brisk ? 0 : 60);
-      else idleId = window.requestIdleCallback(slice, { timeout: 160 });
+      if (finished || !wanted || queued) return;
+      queued = true;
+      breathe(slice);
     }
     /** Initialise everything that is left, now (a module still on its way is initialised the moment it arrives). */
     function all() {
@@ -423,26 +509,7 @@ async function boot() {
     return {
       settled, all,
       get finished() { return finished; },
-      /** Start, or carry on, in idle slices. */
-      start() { wanted = true; resumed = phase === 'open'; sliceAt = now(); schedule(); },
-      /** Called every frame: on a device too busy drawing to ever be idle, the slices are taken anyway, a few a second. */
-      tick() {
-        if (finished || !wanted || !resumed || now() - sliceAt < 250) return;
-        if (idleId) { window.cancelIdleCallback(idleId); idleId = 0; }
-        if (timerId) { clearTimeout(timerId); timerId = 0; }
-        slice();
-      },
-      /** The visitor is on the move: one module per task, back to back, the next one right now. */
-      hurry() {
-        if (finished) return;
-        wanted = true;
-        if (brisk) return schedule();
-        brisk = true;
-        if (idleId) { window.cancelIdleCallback(idleId); idleId = 0; }
-        if (timerId) { clearTimeout(timerId); timerId = 0; }
-        one();
-        schedule();
-      },
+      start() { wanted = true; schedule(); },
     };
   })();
 
@@ -459,10 +526,9 @@ async function boot() {
   } else if (deep || reduced) lazy.all(); // deep links and still pages are prepared in full before the curtain moves
   else lazy.start();
 
-  // scrolling starts the sections off; anything that can jump finishes them first
+  // anything that can jump finishes them first (it only matters if a script is late)
   const JUMP_KEYS = new Set(['Tab', ' ', 'Spacebar', 'PageDown', 'PageUp', 'End', 'Home', 'ArrowDown', 'ArrowUp']);
-  ['wheel', 'touchmove'].forEach((evt) => window.addEventListener(evt, () => { lastScrollAt = now(); lazy.hurry(); }, { passive: true }));
-  window.addEventListener('scroll', () => { lastScrollAt = now(); if (lazy.finished) return; if (window.scrollY > window.innerHeight) lazy.all(); else lazy.hurry(); }, { passive: true });
+  window.addEventListener('scroll', () => { if (!lazy.finished && phase !== 'boot') lazy.all(); }, { passive: true });
   window.addEventListener('keydown', (e) => { if (!lazy.finished && JUMP_KEYS.has(e.key)) lazy.all(); }, true);
 
   // in-page anchors
@@ -493,10 +559,11 @@ async function boot() {
   if ((deep || reduced) && !bare) await lazy.settled;
   // the film (not its shaders: the curtain's own wait below covers those), or the painted ground if it takes too long
   const inTime = Promise.race([filmBuilt, wait(Math.max(0, FILM_CAP - now())).then(giveUp)]);
-  if (!bare) await inTime;             // (a page that is being read already does not wait: the world appears in it when it is ready)
-
-  ScrollTrigger.refresh();
-  journey.measure(); edges.measure();
+  if (!bare) {                         // (a page that is being read already does not wait: the world appears in it when it is ready)
+    await inTime;
+    await Promise.race([lazy.settled, wait(EXTRA)]);
+  }
+  measureAll();
 
   // deep link: land on the section before the curtain drops
   if (hashEl && !readingAt) {
@@ -521,33 +588,25 @@ async function boot() {
   if (!bare) await Promise.race([firstFramePromise, overdue]);
   // The opener has 0.9 s of its own before it needs the picture, so it starts as soon as the frames are submitted.
   // Without an opener (deep links, reduced motion) the page waits for the finished picture instead.
-  if ((deep || reduced) && !bare && firstFrame.done) await gpuDonePromise;
+  if ((deep || reduced) && !bare && firstFrame.done) {
+    await gpuDonePromise;
+    if (app.film) await Promise.race([wholePromise, wait(params.has('skipintro') ? 30000 : EXTRA)]);
+  }
   await wait(Math.max(0, MINIMUM_AT - now()));
   phase = 'opening';
   openAt = now();
+  limit();
   app.started = true;
   if (params.has('t')) app.time = Number(params.get('t')) || 0;
-  if (!app.film && !bare) gpuDone();   // (bare: the film may still be on its way)
+  if (!app.film && !bare) { gpuDone(); whole(); }   // (bare: the film may still be on its way)
+  if (deep || reduced || bare) whole();
   showFilm();
   mark('open');
-  app.on('opened', () => {
-    mark('opened');
-    phase = 'open';
-    // whatever is left of the sections starts once the hero's own copy has finished arriving (its last tween ends
-    // 0.83 s from here); a scroll or a jump does not wait for that
-    setTimeout(() => lazy.start(), SETTLE);
-    if (refreshWanted) refreshWhenQuiet();
-  });
+  app.on('opened', () => { mark('opened'); phase = 'open'; });
   app.emit('open', { deep: deep || curtainGone() });   // (never bring a curtain back that the visitor has seen go)
-  // the rest of the world is built once the opening has played, in idle time, so it never stutters the first seconds
-  if (wantFilm && !gaveUp) {
-    const later = () => filmBuilt.then(() => setTimeout(() => app.film && app.film.prebuild(() => app.emit('built')), 1200));
-    if (params.has('skipintro')) later(); else app.on('opened', later);
-  }
-
-  // test hooks (ready: the opening has played, every section is initialised and measured, the film is on screen)
+  // test hooks (ready: the opening has played, every section is initialised and measured, the world is complete and on screen)
   app.jump = (yy) => { lazy.all(); app.scrollTo(yy, { immediate: true }); ScrollTrigger.update(); };
-  const ready = (ms) => setTimeout(() => Promise.all([lazy.settled, firstFrame.done ? gpuDonePromise : null]).then(() => { window.__ready = true; }), ms);
+  const ready = (ms) => setTimeout(() => Promise.all([lazy.settled, app.film ? new Promise((r) => app.on('built', r).on('nowebgl', r)) : null]).then(() => { window.__ready = true; }), ms);
   if (params.has('skipintro')) ready(300); else app.on('opened', () => ready(1600));
 }
 

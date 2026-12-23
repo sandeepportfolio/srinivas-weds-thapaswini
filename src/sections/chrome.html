@@ -1,10 +1,13 @@
 <!-- Site chrome: a floating bar of sticker pills, the island rail (the progress map) and the full-screen menu.
      Cream (or indigo) pills are things you can press; the violet ones are little displays. -->
 <header class="nav" id="nav" data-tone="dark" data-deck="deep">
-  <a class="nav__chip nav__mark" href="#top" data-chip aria-label="Thapaswini and Srinivas, back to the top"><span aria-hidden="true">T</span><span class="nav__amp" aria-hidden="true">&amp;</span><span aria-hidden="true">S</span></a>
+  <a class="nav__chip nav__mark" href="#top" data-chip aria-label="Srinivas and Thapaswini, back to the top"><span aria-hidden="true">S</span><span class="nav__amp" aria-hidden="true">&amp;</span><span aria-hidden="true">T</span></a>
 
   <!-- the date, as a little odometer: all three days over the opening pages, then the day rolls to 12, 13, 14 as the islands go by -->
   <p class="nav__chip nav__chip--display nav__date nums" data-chip aria-hidden="true"><i class="nav__dot"></i><span class="nav__span"><span>12&#8201;–&#8201;</span></span><span class="nav__day">1<span class="nav__roll"><span class="nav__strip" data-roll><b>2</b><b>3</b><b>4</b></span></span></span><i class="nav__sep">·</i>02<i class="nav__sep">·</i>2027</p>
+
+  <!-- the music switch (js/ui/music.js shows it, and hides it again if the file cannot be played) -->
+  <button class="nav__chip nav__music" id="music-toggle" type="button" data-chip data-music="wait" data-src="assets/music.mp3" aria-pressed="false" aria-label="Turn music on" hidden><svg class="nav__note" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 17.5V6l10-2v11.5M9 9.6l10-2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="6.4" cy="17.6" rx="3" ry="2.5" fill="currentColor"/><ellipse cx="16.4" cy="15.6" rx="3" ry="2.5" fill="currentColor"/><path class="nav__slash" d="M4 3.5 20.5 20.5" fill="none" stroke-width="2.6" stroke-linecap="round"/></svg><span class="nav__eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="nav__hint" aria-hidden="true">Tap for music</span></button>
 
   <button class="nav__chip nav__toggle" id="menu-toggle" type="button" data-chip aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><span>Menu</span><span class="nav__burger" aria-hidden="true"><i></i><i></i></span></button>
 
@@ -32,7 +35,7 @@
   <div class="menu__wipe" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="menu__scroll" data-lenis-prevent>
     <div class="menu__bar">
-      <a class="nav__chip nav__mark" href="#top" data-menu="chip" aria-label="Thapaswini and Srinivas, back to the top"><span aria-hidden="true">T</span><span class="nav__amp" aria-hidden="true">&amp;</span><span aria-hidden="true">S</span></a>
+      <a class="nav__chip nav__mark" href="#top" data-menu="chip" aria-label="Srinivas and Thapaswini, back to the top"><span aria-hidden="true">S</span><span class="nav__amp" aria-hidden="true">&amp;</span><span aria-hidden="true">T</span></a>
       <button class="nav__chip nav__toggle" id="menu-close" type="button" data-menu="chip"><span>Close</span><span class="nav__burger nav__burger--x" aria-hidden="true"><i></i><i></i></span></button>
     </div>
 
@@ -57,6 +60,7 @@
 
     <div class="menu__foot">
       <p class="menu__where"><span class="menu__ticker" data-ticker><span class="menu__tick">Vijayawada <i aria-hidden="true">·</i> 12 to 14 February 2027</span></span></p>
+      <button class="menu__pause menu__music" id="menu-music" type="button" data-music="wait" aria-pressed="false" aria-label="Turn music on" hidden><span class="menu__switch" aria-hidden="true"><i></i></span>Music</button>
       <button class="menu__pause" id="menu-motion" type="button" aria-pressed="false"><span class="menu__switch" aria-hidden="true"><i></i></span>Pause motion</button>
     </div>
   </div>

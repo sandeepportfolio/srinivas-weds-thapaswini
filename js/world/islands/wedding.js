@@ -408,7 +408,7 @@ export default {
     return _pan;
   },
 
-  build({ quality }) {
+  *build({ quality }) {
     const g = new THREE.Group(); const ch = new Choreo();
     const lite = quality.tier < 2;
     const FLOOR = 0.6;                       // top of the platform
@@ -419,6 +419,7 @@ export default {
     // Assembly: structure first (it happens while the island is still sliding into the frame), showpieces from 0.6 on.
     g.add(ch.pop(tk.platform({ w: 15, d: 15, h: FLOOR, top: '#fff1dc', side: PAL.maroon }), 0, { dur: 0.2 }));
 
+    yield;
     /* ---------- the giant 14 on its plinth, along the back-right edge */
     const NX = 3.3, NZ = -6.0;
     const plinth = bake(group(lbox(7.7, 0.5, 2.4, PAL.kumkum, 0.12), at(lbox(7.3, 0.3, 2.0, PAL.turmeric, 0.1), 0, 0.5, 0)));
@@ -429,6 +430,7 @@ export default {
     ch.drop(num.userData.chars[0], 0.66, { from: 9 * fu, dur: 0.16 }); ch.drop(num.userData.chars[1], 0.74, { from: 9 * fu, dur: 0.16 });
     g.add(num);
 
+    yield;
     /* ---------- the mandapam */
     const M = at(new THREE.Group(), MX, FLOOR, MZ); g.add(M);
     M.add(ch.pop(lbox(8.1, 0.35, 8.1, PAL.kumkum, 0.12), 0.06, { dur: 0.18 }));
@@ -474,6 +476,7 @@ export default {
     // a mango-leaf toranam across the entrance side, hanging below the scallops where it can be seen
     M.add(ch.pop(at(group(tk.toranam(V3(-P - 0.1, 0, 0), V3(P + 0.1, 0, 0), 19)), 0, YB - 0.2, 3.36), 0.76, { dur: 0.12 }));
 
+    yield;
     /* ---------- instanced systems live in the mandapam's space */
     const toM = (x, y, z) => [x - MX, y - FLOOR, z - MZ];
     const beads = beadField(320), flames = flameField(32), bulbs = bulbField(64);
@@ -516,6 +519,7 @@ export default {
     const NP = quality.count(13, 9);
     for (let i = 0; i < NP; i++) { const [x, y, z] = toM(lerp(NX - 3.5, NX + 3.5, i / (NP - 1)), FLOOR + 0.6, NZ + 1.1); bulbs.add(x, y, z, 0.1, i % 2 ? '#ffd27a' : '#ff9fc0', 0.92 + (i / NP) * 0.04, 0.62 + (i / (NP - 1)) * 0.38); }
 
+    yield;
     /* ---------- the sacred fire, alone in the right bay */
     const FX = 1.0, FZ = -1.0;
     const kundam = bake(group(lbox(1.55, 0.17, 1.55, '#cf6a3c'), at(lbox(1.3, 0.16, 1.3, BRICK), 0, 0.17, 0), at(lbox(1.05, 0.14, 1.05, '#8a3a1a'), 0, 0.33, 0),
@@ -529,6 +533,7 @@ export default {
     const fireLight = new THREE.PointLight('#ff9a2e', 14, 13, 1.6); fireLight.position.set(FX, D + 1.7, FZ); M.add(fireLight);
     const embers = emberField(quality.count(16, 10), FX, FY, FZ); M.add(embers.mesh);
 
+    yield;
     /* ---------- seven lamps for the seven steps, in a row along the front of the left bay */
     const LZ = 3.33, LS = 0.82, lampX = (i) => -1.8 + i * 0.6;
     const bowlGeo = new THREE.LatheGeometry([[0, 0], [0.22, 0], [0.24, 0.04], [0.1, 0.1], [0.08, 0.22], [0.3, 0.32], [0.34, 0.4], [0.3, 0.42], [0, 0.36]].map(([x, y]) => new THREE.Vector2(x, y)), 12);
@@ -537,6 +542,7 @@ export default {
     const lampFlame = (x, y, z, s, ph) => { const f = flames.add(x, y, z, s, s, '#ff8a14', 1.25, ph), core = flames.add(x + s * 0.15, y + s * 0.03, z + s * 0.15, s * 0.42, s * 0.6, '#ffe9a6', 2.3, ph + 1); return { set(lit, swell) { f.lit = lit; f.swell = swell; core.lit = lit; core.swell = swell; } }; };
     const stepFlames = []; for (let i = 0; i < 7; i++) stepFlames.push(lampFlame(lampX(i), DAIS + 0.37 * LS, LZ, 0.48, i * 1.3));
 
+    yield;
     /* ---------- the tera: rani silk with a gold border, hung from the canopy between bride and groom */
     const TX = -1.1, TZ = 1.8, TH = 2.3, TW = 1.7, teraTop = 2.62;   // teraTop = rod height above the carpet
     const wave = (geo) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i); p.setX(i, p.getX(i) + Math.sin(z * 6.6) * 0.075 * (0.3 + 0.7 * clamp(-y / TH))); } geo.computeVertexNormals(); return geo; };
@@ -559,6 +565,7 @@ export default {
     M.add(bursts.mesh, halo[0].mesh, halo[1].mesh);
     const moment = new THREE.PointLight('#ffe2a8', 0, 11, 1.5); moment.position.set(TX + 0.2, D + 3.1, TZ + 1.4); M.add(moment);
 
+    yield;
     /* ---------- bride and groom */
     const HB = 2.3, HG = 2.45;
     const bride = onRig(bake(doll({ kind: 'bride', h: HB, fine: true })), -2.5, D, TZ, Math.PI / 2);
@@ -579,6 +586,7 @@ export default {
     });
     M.add(rice.mesh);
 
+    yield;
     /* ---------- kalashams at the entrance, banana plants tied to the outer pillars, lamp posts */
     const makeKalasham = () => {
       const k = group(at(cyl(0.34, 0.38, 0.16, PAL.kumkum, 14), 0, 0, 0), at(lathe([[0, 0], [0.2, 0], [0.4, 0.22], [0.42, 0.42], [0.3, 0.6], [0.2, 0.66], [0.26, 0.76], [0, 0.76]], metal(PAL.brass), 16), 0, 0.16, 0));
@@ -599,6 +607,7 @@ export default {
       const [mx, my, mz] = toM(x, FLOOR + h - 0.03, z); const f = lampFlame(mx, my, mz, 0.62, 7 + i * 2); f.at = 0.95 + i * 0.01; return f;
     });
 
+    yield;
     /* ---------- the plaza: a muggu at the threshold, nadaswaram and dolu on a rug, guests in jewel tones */
     // rice-flour lines in white, filled with rani and turmeric: three layers of flat discs
     const muggu = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), mat('#ffffff', { rough: 0.85 }), 60);
@@ -633,6 +642,7 @@ export default {
       [6.6, 2.9, 'woman', PAL.teal, 1.6], [6.8, 4.2, 'man', PAL.river, 1.7],
     ].map(([x, z, kind, body, h], i) => { const p = onRig(bake(doll({ kind, body, h, accent: i % 3 === 1 ? PAL.turmeric : PAL.gold })), x, FLOOR, z, look(x, z)); p.ph = (x - z) * 0.22; g.add(ch.drop(p.holder, 0.84 + i * 0.006, { from: 3, dur: 0.1 })); return p; });
 
+    yield;
     /* ---------- scroll beats */
     const J0 = BEATS.jeelakarra[0], M0 = BEATS.mangalya[0], M1 = BEATS.mangalya[1], T0 = BEATS.talambralu[0], T1 = BEATS.talambralu[1], S0 = BEATS.saptapadi[0];
     const KNOTS = [1 / 6, 3 / 6, 5 / 6].map((t) => lerp(M0, M1, t));

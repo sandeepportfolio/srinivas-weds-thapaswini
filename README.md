@@ -1,6 +1,6 @@
-# Thapaswini weds Srinivas
+# Srinivas weds Thapaswini
 
-The wedding website for Thapaswini Kapalavai and Sai Srinivas Kotha. Sunday 14 February 2027, Samrajya Resorts, Vijayawada.
+The wedding website for Sai Srinivas Kotha and Thapaswini Kapalavai. Sunday 14 February 2027, Samrajya Resorts, Vijayawada.
 
 A scrolling isometric world: six small 3D islands (the temple hill, the Meet & Greet, Saturday's Haldi, Mehendi and Sangeeth, the wedding, the
 reception and a night sky) joined by a river, with the invitation, the three-day overview and travel notes in between.

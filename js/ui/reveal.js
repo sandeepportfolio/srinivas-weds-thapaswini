@@ -1,49 +1,76 @@
-// Shared reveal helpers + the default treatment for any [data-reveal] element that a section module
-// has not animated itself.
-//   data-reveal            fade up
-//   data-reveal="lines"    masked line-by-line rise (Latin text only)
-//   data-reveal="fade"     opacity only (use for Telugu and anything that must not move)
-//   data-reveal-delay="0.2"
-// A module that animates an element itself should give it data-reveal-owned.
-import { gsap, ScrollTrigger, SplitText } from '../lib/gsap.js';
+// How things arrive on the page.
+//
+// One rule: nothing a guest can read is ever hidden by a script. A block is complete from the start; its entrance only
+// moves it a short way (a rise, a tilt, a small pop), begins just before it comes on screen and lasts about half a
+// second. A slow phone or a hard flick can therefore cut an entrance short, but never leave a hole in the page.
+//
+// The motion runs in the browser's own animation engine (element.animate on translate, rotate, scale and transform), so
+// it stays smooth while the main thread is busy, costs no style reads, and gives its layer back when it is done.
+// The end of every entrance is simply how the stylesheet draws the element.
+//
+//   stage(app, trigger, parts)   parts: [[elements, from, { duration, delay, stagger, ease }], ...]
+//     `from` holds individual transform properties. Two rules: for an element whose stylesheet sets `rotate`, `scale` or
+//     `translate`, use `transform` instead (they add up); for one that sets `transform`, use the individual properties.
+//   restOffscreen(root, selector, className)   parks the endless loops of blocks that are not on or near the screen
+export const SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
+export const OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
-export const EASE = 'expo.out';
-
-/** Split an element into masked lines. Returns the SplitText instance (use .lines). Never use on Telugu. */
-export function splitLines(el) {
-  return new SplitText(el, { type: 'lines', mask: 'lines', linesClass: 'line', autoSplit: false, aria: 'none' });
-}
-
-/** Rise masked lines into place. */
-export function riseLines(el, vars = {}) {
-  const split = splitLines(el);
-  gsap.set(el, { visibility: 'visible', autoAlpha: 1 });
-  const tween = gsap.from(split.lines, { yPercent: 108, duration: 1.25, ease: EASE, stagger: 0.085, ...vars });
-  // The page no longer waits for its webfonts. If one is still on its way, these lines were measured in the fallback
-  // face: when it lands, put the text back in one piece so it wraps as the real face needs.
-  const fonts = document.fonts;
-  if (fonts && fonts.status === 'loading' && fonts.ready) fonts.ready.then(() => { tween.progress(1); split.revert(); });
-  return tween;
-}
-
-export function fadeUp(targets, vars = {}) {
-  const { y = 22, ...rest } = vars;
-  return gsap.fromTo(targets, { autoAlpha: 0, y }, { autoAlpha: 1, duration: 1.1, ease: EASE, stagger: 0.08, ...rest, y: 0 });
-}
-
-export function initReveals(app) {
-  const els = Array.from(document.querySelectorAll('[data-reveal]:not([data-reveal-owned])'));
-  if (app.reduced) { gsap.set(els, { autoAlpha: 1, visibility: 'visible', clearProps: 'transform' }); return; }
-  els.forEach((el) => {
-    const kind = el.dataset.reveal;
-    const delay = Number(el.dataset.revealDelay || 0);
-    const st = { trigger: el, start: 'top 86%', once: true };
-    if (kind === 'lines' && el.lang !== 'te' && !el.closest('[lang="te"]')) {
-      ScrollTrigger.create({ ...st, onEnter: () => riseLines(el, { delay }) });
-    } else if (kind === 'fade') {
-      gsap.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.4, ease: 'power2.out', delay, scrollTrigger: st });
-    } else {
-      gsap.fromTo(el, { autoAlpha: 0, y: 26 }, { autoAlpha: 1, y: 0, duration: 1.2, ease: EASE, delay, scrollTrigger: st });
+const plays = new WeakMap();
+let watcher = null;
+/** Call `play` once, a moment before `el` comes on screen from either side. */
+export function watch(el, fn) {
+  if (!el || !('IntersectionObserver' in window)) return;
+  watcher ||= new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      watcher.unobserve(e.target);
+      const go = plays.get(e.target);
+      plays.delete(e.target);
+      if (go) go();
     }
+  }, { rootMargin: '8% 0px 8% 0px' });
+  plays.set(el, fn);
+  watcher.observe(el);
+}
+
+const list = (t) => (t == null ? [] : t.nodeType ? [t] : Array.from(t).filter(Boolean));
+
+/** Move elements from `from` to where the stylesheet has them, now. */
+export function play(targets, from, { duration = 520, delay = 0, stagger = 0, ease = SPRING } = {}) {
+  list(targets).forEach((el, i) => {
+    if (!el.animate) return;
+    const end = {};
+    for (const k in from) end[k] = 'none';
+    try { el.animate([from, end], { duration, delay: delay + i * stagger, easing: ease, fill: 'backwards' }); } catch (e) { /* it simply stands there */ }
   });
+}
+
+/** A little hop on the spot (nothing is displaced before or after it). */
+export function hop(targets, height, { duration = 460, delay = 0, stagger = 0, turn = 0 } = {}) {
+  list(targets).forEach((el, i) => {
+    if (!el.animate) return;
+    const up = `translateY(${height}) rotate(${i % 2 ? turn : -turn}deg)`;
+    try { el.animate([{ transform: 'none', easing: 'cubic-bezier(0.2, 0.7, 0.4, 1)' }, { transform: up, offset: 0.4, easing: 'cubic-bezier(0.6, 0, 0.7, 0.4)' }, { transform: 'translateY(0)', offset: 0.78 }, { transform: 'none' }], { duration, delay: delay + i * stagger }); } catch (e) { /* no hop */ }
+  });
+}
+
+export function stage(app, trigger, parts) {
+  if (!trigger || app.reduced || !('IntersectionObserver' in window)) return;
+  // the start of the way, as inline styles: written in one go, and nothing is read
+  parts.forEach(([targets, from]) => list(targets).forEach((el) => { for (const k in from) el.style[k] = from[k]; }));
+  watch(trigger, () => parts.forEach(([targets, from, opts]) => {
+    if (!app.paused) play(targets, from, opts);
+    list(targets).forEach((el) => { for (const k in from) el.style[k] = ''; });
+  }));
+}
+
+export function restOffscreen(root, selector, className) {
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle(className, !e.isIntersecting)), { rootMargin: '12% 0px 12% 0px' });
+  root.querySelectorAll(selector).forEach((el) => { el.classList.add(className); io.observe(el); });
+}
+
+/** Any [data-reveal] element that no module looks after (css/base.css hides those once scripting runs): show it. */
+export function initReveals() {
+  document.querySelectorAll('[data-reveal]').forEach((el) => { el.style.opacity = '1'; el.style.visibility = 'visible'; });
 }

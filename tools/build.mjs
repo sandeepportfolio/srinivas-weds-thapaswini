@@ -44,6 +44,10 @@ const FONT_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (K
 // Font files the first screen waits for (main.js holds the sections until these three have loaded): [family, Google subset]
 const FIRST_FONTS = [['Bricolage Grotesque', 'latin'], ['Figtree', 'latin'], ['Anek Telugu', 'telugu']];
 
+// The music's address in the page (js/ui/music.js), and where the artifact build, which ships no audio, finds it instead
+const MUSIC_SRC = 'data-src="assets/music.mp3"';
+const MUSIC_URL = 'https://sandeepportfolio.github.io/srinivas-weds-thapaswini/assets/music.mp3';
+
 const LIB = { three: 'js/lib/three.js', gsap: 'js/lib/gsap.js', lenis: 'js/lib/lenis.js' };
 // three.js add-ons the dev bundle (vendor/three.min.js) offers: [exported names, file under three/examples/jsm]
 const ADDONS = [
@@ -422,7 +426,7 @@ async function buildPages(out, esbuild, npm) {
 
   // SITE_URL (e.g. https://name.github.io/repo/) makes the link-preview image an absolute URL, which WhatsApp and others need
   const site = (process.env.SITE_URL || '').replace(/\/?$/, '/');
-  if (process.env.SITE_URL) html = html.replace('content="assets/og.jpg"', `content="${site}assets/og.jpg"`).replace('<meta property="og:type" content="website">', `<meta property="og:type" content="website">\n<meta property="og:url" content="${site}">`);
+  if (process.env.SITE_URL) html = html.replace(/content="assets\/og\.jpg(\?[^"]*)?"/, (m, q) => `content="${site}assets/og.jpg${q || ''}"`).replace('<meta property="og:type" content="website">', `<meta property="og:type" content="website">\n<meta property="og:url" content="${site}">`);
   html = rewriteHead(html, { cssHref: cssName, firstCss: first, hrefs, appSrc: appName, afterCss: [appName, ...preload].map((f) => `<link rel="modulepreload" href="${f}">`) });
   await put(out, 'index.html', minifyHtml(html));
   for (const dir of ['fonts', 'assets']) await copyTree(dir, join(out, dir), (s) => /\.(md|py)$/.test(s));
@@ -494,8 +498,11 @@ async function buildArtifact(out, esbuild, npm, cdn) {
       ...modulePreloads.map((u) => `<link rel="modulepreload" href="${u}">`),
     ],
   });
+  // this target cannot carry the music: the player fetches it from the published site (and hides its switches if it may not)
+  if (!html.includes(MUSIC_SRC)) throw new Error(`src/sections/chrome.html: the music switch no longer says ${MUSIC_SRC}`);
+  html = html.replace(MUSIC_SRC, `data-src="${MUSIC_URL}"`);
   await put(out, 'index.html', minifyHtml(html));
-  await copyTree('assets', join(out, 'assets'), (s) => s.endsWith('.md') || /og\.(jpg|png)$/.test(s));
+  await copyTree('assets', join(out, 'assets'), (s) => s.endsWith('.md') || /og\.(jpg|png)$/.test(s) || /\.mp3$/.test(s));
   await copyAdmin(out, esbuild, true);
   const external = [...used, ...(fonts ? fonts.urls.map((url) => ({ url, proof: 'named in the Google Fonts stylesheet fetched by this build' })) : [{ url: GOOGLE_FONTS, proof: 'Google Fonts stylesheet (not fetched at build time)' }])];
   return { info, lazy, external };
@@ -517,7 +524,7 @@ async function sizeTable(out) {
   const rows = [];
   for (const f of await listFiles(out)) {
     const buf = await readFile(join(out, f));
-    const packed = /\.(woff2|jpg|jpeg|png|webp)$/.test(f);   // already compressed: servers send these as they are
+    const packed = /\.(woff2|jpg|jpeg|png|webp|mp3)$/.test(f);   // already compressed: servers send these as they are
     rows.push([toPosix(f), buf.length, packed ? buf.length : gzipSync(buf, { level: 9 }).length, packed ? buf.length : brotliCompressSync(buf).length]);
   }
   const width = Math.max(...rows.map((r) => r[0].length), 5);

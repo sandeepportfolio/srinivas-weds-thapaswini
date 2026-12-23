@@ -236,7 +236,6 @@ function poseAt(s, o) {
 /* ------------------------------------------------------------------ the score. h = 0..1 is the playhead across the part of the scroll where the page is pinned on this island. */
 const pinned = (d) => clamp((d - 0.11) / 0.72);
 const CHASE = [0.03, 0.19];                       // the lights come on
-const FLASH = [0.27, 0.32, 0.6, 0.65, 0.94];      // the camera fires
 const SHUFFLE = [0.36, 0.7], SPAN = 0.18;         // the queue moves up one place, twice
 /** How far a guest who stood at `slot` has moved during shuffle k (0..1): the stage empties first, then the queue ripples forward, then a new guest lands. */
 function shuffled(h, k, slot) {
@@ -258,7 +257,7 @@ export default {
   // a slow upward push on phones while the island holds (it starts from nothing at the moment the camera arrives, so there is no step). Wide screens keep still: the world's own slow zoom is enough there.
   pan: (h, f) => { const k = f && f.portrait ? Math.max(0, h - 0.14) * 0.45 : 0; return [k, 0, k]; },
 
-  build({ quality }) {
+  *build({ quality }) {
     const g = new THREE.Group(), ch = new Choreo(), R = rng(21);
     const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(), COL = new THREE.Color();
     // when each part makes its entrance (0..1 of the approach; the island slides into frame during the last third, so the best is kept for then)
@@ -268,6 +267,7 @@ export default {
     const inst = (geo, material, n, shadow = true) => { const im = new THREE.InstancedMesh(geo, material, n); im.castShadow = shadow; im.receiveShadow = shadow; im.frustumCulled = false; return im; };
     const origin = { value: new THREE.Vector2() };   // where the island stands in the world (for light that must stop at the rim)
 
+    yield;
     /* ---------------------------------------------------------------- ground: a cream ballroom floor with a mint checker */
     g.add(ch.pop(tk.platform({ w: 15, d: 15, h: Y0, top: K.floor, side: K.deep }), 0, { dur: 0.25 }));
     const tileAt = [];
@@ -280,12 +280,14 @@ export default {
     at(carpet, -0.75, Y0, QZ); g.add(carpet);
     asm.push((a) => { carpet.scale.set(Math.max(0.0001, easeOutCubic(clamp((a - T.carpet) / 0.16))), a > T.carpet ? 1 : 0.0001, a > T.carpet ? 1 : 0.0001); });
 
+    yield;
     /* ---------------------------------------------------------------- the "14" on its plinth */
     g.add(ch.rise(at(fuse(group(rbox(8.6, 0.86, 1.9, K.deep, 0.16, 2), at(rbox(8.3, 0.16, 1.66, K.champ, 0.06, 2), 0, 0.85, 0))), NX, Y0, NZ + 0.05), T.plinth, { dur: 0.2 }));
     const num = at(tk.text3d('14', { size: SIZE, depth: DEPTH, color: K.blush, side: K.rani }), NX, NY, NZ);
     ch.stagger(num.userData.chars, T.digits, 0.07, 'drop', { from: 7, dur: 0.2 }); g.add(num);
     const NL = NX - num.userData.width / 2, NR = NX + num.userData.width / 2, NTOP = NY + SIZE, NFACE = NZ + DEPTH / 2;
 
+    yield;
     /* ---------------------------------------------------------------- the stage */
     const stage = at(new THREE.Group(), SX, Y0, SZ); g.add(stage);
     stage.add(ch.pop(rbox(8.8, 0.28, 4.9, K.ivory, 0.12, 2), T.stage, { dur: 0.16 }), ch.pop(at(fuse(group(rbox(8.3, 0.26, 4.4, K.rose, 0.1, 2), at(rbox(8.42, 0.07, 4.52, K.gold, 0.03), 0, -0.02, 0))), 0, 0.28, 0), T.stage + 0.04, { dur: 0.16 }));
@@ -303,6 +305,7 @@ export default {
     const archGlow = new THREE.Mesh(new THREE.ShapeGeometry(archShape(RA - 0.34), 14), archGlowMat); archGlow.renderOrder = 6;
     stage.add(at(archGlow, 0, 0.56, AZ - 0.06));
 
+    yield;
     /* ---------------------------------------------------------------- blossoms: the arch (deep pinks at its feet, ivory at the crown) and a drift by the "14". One instanced mesh. */
     const flowers = [];                           // { x, y, z, s, sz, t (wave), at (assembly start), c }
     const opens = [];                             // the open five-petalled blooms: { x, y, z, s, t, at, c }
@@ -366,6 +369,7 @@ export default {
       centresAt.forEach((c, i) => { const k = Math.max(0.0001, easeOutBack(clamp((a - c.at) / 0.07))) * c.s; M4.compose(P.set(c.x, c.y, c.z), c.q || Q.identity(), S.set(k, k, k * c.sz)); centres.setMatrixAt(i, M4); }); centres.instanceMatrix.needsUpdate = true;
     });
 
+    yield;
     /* ---------------------------------------------------------------- the sofa and the newlyweds */
     const sofa = new THREE.Group();
     const roll = (x) => { const m = cyl(0.38, 0.38, 1.55, K.deep, 18); m.rotation.x = H; m.position.set(x, 0.86, -0.86); return m; };
@@ -385,6 +389,7 @@ export default {
     const groom = figure({ kind: 'groom', h: 2.15 }), bride = figure({ kind: 'bride', h: 2.05, extra: bouquet });
     stage.add(ch.drop(at(group(groom), -0.78, 1.08, -0.05), T.couple, { from: 3, dur: 0.18 }), ch.drop(at(group(bride), 0.78, 1.08, -0.05), T.couple + 0.04, { from: 3, dur: 0.18 }));
 
+    yield;
     /* ---------------------------------------------------------------- gifts: boxes with ribbons, instanced. A pile on the stage; the rest arrive with the queue. */
     const PILE = [SX + 2.95, YS, SZ - 0.45];
     const gifts = [                               // resting place on the pile (pile-local), size, box colour, ribbon colour
@@ -402,6 +407,7 @@ export default {
     g.add(giftBox, giftBow);
     const putGift = (i, x, y, z, s, k, ry) => { put(giftBox, i, x, y, z, s[0] * k, s[1] * k, s[2] * k, ry); giftBow.setMatrixAt(i, M4); };
 
+    yield;
     /* ---------------------------------------------------------------- guests, in the colours the invitation asks for. Whoever poses beside the sofa wears a deep colour, so they read against the pale stage. */
     const guests = [                              // b = the slot each guest stands on when the island arrives
       { b: 7, kind: 'man', body: '#0e7f8a' },
@@ -425,6 +431,7 @@ export default {
       [3.7, 3.5, 1.35, 'woman', K.night, K.gold], [5.95, 2.15, -0.35, 'man', K.champ, K.rani],
     ].map(([x, z, ry, kind, body, accent], i) => { const m = figure({ kind, body, accent, h: kind === 'man' ? 1.68 : 1.58 }); g.add(ch.drop(at(group(m), x, Y0, z, ry), T.friends + i * 0.015, { from: 3, dur: 0.13 })); return m; });
 
+    yield;
     /* ---------------------------------------------------------------- photographer, tripod and flash */
     const cam = new THREE.Group();
     [0, 1, 2].forEach((i) => { const an = i * TAU / 3 + Math.PI / 2; cam.add(rod(V(Math.cos(an) * 0.6, 0, Math.sin(an) * 0.6), V(0, 1.42, 0), 0.055, K.gold)); });
@@ -450,6 +457,7 @@ export default {
     // the warmth of the lamps: it is what turns dusk into a party
     const glow = new THREE.PointLight('#ffbf73', 0.3, 17, 1.35); glow.position.set(SX - 0.7, YS + 4.4, SZ + 2.5); g.add(glow);
 
+    yield;
     /* ---------------------------------------------------------------- tables, sweets, plants, a welcome board */
     const lampMat = new THREE.MeshBasicMaterial({ color: '#ffc76a' }), lampBase = new THREE.Color('#ffc76a');
     const TABLES = [[-5.6, 0.5, 1, [[2.5, K.rani], [1.2, K.sea]]], [5.25, 3.65, 0.88, [[2.3, K.rani]]]];   // the front corner of the island is left clear for the boat
@@ -477,14 +485,15 @@ export default {
     [[-5.5, -3.6, 1.9, K.gold, 6], [4.95, -3.0, 1.45, K.gold, 6], [6.75, 0.0, 1.1, K.rani, 5]]
       .forEach(([x, z, h, pot, n], i) => g.add(ch.pop(at(plant(h, pot, K.leaf, n, 31 + i * 7), x, Y0, z), T.plants + i * 0.02, { dur: 0.14 })));
 
-    // "T & S" on a little easel where the queue begins
+    // "S & T" on a little easel where the queue begins
     const board = new THREE.Group();
     board.add(fuse(group(at(rbox(2.3, 1.5, 0.12, K.gold, 0.1, 2), 0, 0.72, -0.05), at(rbox(2.06, 1.26, 0.12, K.ivory, 0.07, 2), 0, 0.84, 0.02), rod(V(-0.8, 0, 0.3), V(-0.6, 1.3, -0.12), 0.055, K.gold), rod(V(0.8, 0, 0.3), V(0.6, 1.3, -0.12), 0.055, K.gold), rod(V(0, 0, -0.75), V(0, 1.5, -0.12), 0.055, K.gold))));
     const sign = (c) => window.__content?.label(c, true) ?? c;   // admin override (docs/ADMIN.md): the couple's initials
-    board.add(fuse(group(at(letter(sign('T'), 0.63, K.ink), -0.64, 1.155, 0.14), at(letter(sign('&'), 0.63, K.rani), -0.045, 1.155, 0.14), at(letter(sign('S'), 0.63, K.ink), 0.615, 1.155, 0.14))));
+    board.add(fuse(group(at(letter(sign('S'), 0.63, K.ink), -0.64, 1.155, 0.14), at(letter(sign('&'), 0.63, K.rani), -0.02, 1.155, 0.14), at(letter(sign('T'), 0.63, K.ink), 0.62, 1.155, 0.14))));
     board.rotation.x = -0.1;
     g.add(ch.drop(at(group(board), -5.9, Y0, 6.6, 0.15), T.board, { from: 3, dur: 0.2 }));
 
+    yield;
     /* ---------------------------------------------------------------- lights: strings on poles, across the top of the "14", and paper lanterns on the floor */
     const chain = [];                             // every bulb in the order the chase lights it: { im, i, c, x, y, z, s }
     const POLES = [[-7.05, 6.95, 4.6], [-7.05, 0.5, 5.6], [-7.05, -5.9, 6.6], [5.7, -7.12, 4.7]];
@@ -537,10 +546,11 @@ export default {
     pools.forEach((p, i) => { put(poolMesh, i, p.x, p.y, p.z, p.r); poolMesh.setColorAt(i, COL.setScalar(0)); });
     poolMesh.instanceMatrix.needsUpdate = true; g.add(poolMesh);
 
+    yield;
     /* ---------------------------------------------------------------- motion */
     const pose = { x: 0, y: 0, z: 0, ry: 0, air: 0 };
     const OFF = new THREE.Color('#52706c');       // a bulb that is not lit yet
-    let lastA = -1, prevH = null, firedAt = -100, lampsLit = 0, lastAspect = 0, placed = false;
+    let lastA = -1, prevH = NaN, movedAt = 0, lampsLit = 0, lastAspect = 0, placed = false;
 
     return {
       group: g, choreo: ch,
@@ -577,19 +587,15 @@ export default {
         for (let i = 0; i < pools.length; i++) { const p = pools[i], k = p.lamp ? lampsLit : p.src.lit; poolMesh.setColorAt(i, COL.copy(p.c).multiplyScalar(k * p.p * (1 + 0.05 * Math.sin(t * 2.6 + i * 1.7)))); }
         poolMesh.instanceColor.needsUpdate = true; poolMesh.visible = warm > 0.002;
 
-        // ---- beat two: the flash. Scrolling past a mark fires it (in either direction); now and then the photographer takes one unprompted.
-        let age = 10, power = 0;
-        if (!still && a >= 1) {
-          if (prevH !== null && Math.abs(h - prevH) < 0.2) for (let i = 0; i < FLASH.length; i++) if ((prevH < FLASH[i]) !== (h < FLASH[i])) firedAt = time;
-          age = time - firedAt; power = 1;
-          const idle = frac((time + 1.5) / 6) * 6;
-          if (0.5 * pop(idle) > pop(age)) { age = idle; power = 0.5; }
-        }
+        // ---- beat two: the photographer. Every six seconds a glint on the camera, and only while the page is at rest: nothing
+        // here answers to the scroll, so a swipe past the island never sets off a flicker.
+        if (Math.abs(h - prevH) > 1e-5 || prevH !== prevH) movedAt = time;
         prevH = h;
-        const fl = power * pop(age), sweep = clamp(age / 0.8), fade = age < 0.8 ? power * Math.pow(1 - sweep, 1.5) : 0;
-        flashLight.intensity = fl * 13;
+        const age = frac((time + 1.5) / 6) * 6, power = !still && a >= 1 && time - movedAt > 1.5 + age ? 0.5 : 0;
+        const fl = power * pop(age), sweep = clamp(age / 0.8), fade = age < 0.8 ? power * 0.15 * Math.pow(1 - sweep, 1.5) : 0;
+        flashLight.intensity = fl * 2;
         glow.intensity = 0.3 + warm * 11;
-        archGlowMat.uniforms.uPower.value = warm * 0.2 + fl * 0.34; archGlow.visible = archGlowMat.uniforms.uPower.value > 0.002;
+        archGlowMat.uniforms.uPower.value = warm * 0.2 + fl * 0.05; archGlow.visible = archGlowMat.uniforms.uPower.value > 0.002;
         star.scale.setScalar(fl > 0.002 ? 0.25 + fl * 1.75 : 0.0001); star.rotation.z = 0.4 + age * 1.6;
         for (let i = 0; i < sweeps.length; i++) { const m = sweeps[i], r = 0.9 + easeOutCubic(sweep) * 8.2; m.visible = fade > 0.002; m.scale.setScalar(r); m.material.uniforms.uR.value = r; m.material.uniforms.uPower.value = fade * 2.4; }
         const idleT = frac((t + 1.5) / 6) * 6, ready = idleT > 5.2 ? smooth((idleT - 5.2) / 0.7) : 1 - smooth(idleT / 0.7);

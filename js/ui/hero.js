@@ -4,10 +4,10 @@ export function init(app) {
   const one = (k) => document.querySelector(`[data-hero="${k}"]`);
   const names = Array.from(document.querySelectorAll('[data-hero="name"]'));
   const many = (k) => Array.from(document.querySelectorAll(`[data-hero="${k}"]`));
-  const weds = one('weds'), blessing = one('blessing'), families = one('families'), num = one('num'), spanTitle = one('span-title'), track = one('track'), cta = one('cta'), copy = one('copy');
+  const weds = one('weds'), blessing = one('blessing'), num = one('num'), spanTitle = one('span-title'), track = one('track'), cta = one('cta'), copy = one('copy');
   const whenLines = many('when-line'), marks = many('mark');
   const opener = document.getElementById('opener');
-  const soft = [blessing, families, spanTitle].filter(Boolean);
+  const soft = [blessing, spanTitle].filter(Boolean);
 
   if (!reduced && !app.bare) {           // (bare: the curtain is gone already and the visitor is reading this copy)
     gsap.set(names, { yPercent: 118 });
@@ -54,15 +54,17 @@ export function init(app) {
     }
 
     // Two timelines that normally run as one. `intro` gathers the muggu into the flame; `rest` parts the panels on the
-    // world and brings the copy in, 0.88 s after the intro began. If the GPU has not finished the first frames by then
-    // (app.filmOn, event 'film-on'), the flame simply stays lit until it has: the panels never part on an empty stage.
+    // world and brings the copy in, 0.88 s after the intro began. If the page is not complete by then (app.filmOn, event
+    // 'film-on': js/main.js), the flame stays lit and breathes until it is: the panels part once, on a finished page.
     const PART = 0.88;
     const intro = gsap.timeline({ defaults: { ease: 'expo.out' } });
     const rest = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' } });
     let due = false, parted = false, overdue = false;
     const partNow = () => {
-      if (parted || !due || !(app.filmOn || overdue)) return;
+      if (parted || !due) return;
+      if (!(app.filmOn || overdue)) { opener.classList.add('is-waiting'); return; }
       parted = true;
+      app.emit('part');
       rest.timeScale(intro.timeScale()).play();
       if (intro.isActive()) rest.time(Math.max(0, intro.time() - PART));   // on time: stay in step with the intro to the frame
     };
@@ -78,17 +80,16 @@ export function init(app) {
       .to(panelsL, { xPercent: -102, duration: 0.95, ease: 'expo.inOut', stagger: 0.08 }, 0)
       .to(panelsR, { xPercent: 102, duration: 0.95, ease: 'expo.inOut', stagger: 0.08 }, 0)
       .to([flame, glow], { opacity: 0, scale: 0.6, duration: 0.36, ease: 'power2.in' }, 0.1)
-      .to(blessing, { autoAlpha: 1, y: 0, duration: 0.7 }, 0.34)
-      .to(names, { yPercent: 0, duration: 0.95, stagger: 0.1, ease: 'expo.out' }, 0.38)
-      .to(weds, { autoAlpha: 1, scale: 1, rotate: -5, duration: 0.7, ease: 'back.out(2.4)' }, 0.64)   // the tag snaps in between the two names, to its resting tilt
-      .to(families, { autoAlpha: 1, y: 0, duration: 0.6 }, 0.74)
-      .to(num, { autoAlpha: 1, scale: 1, rotate: 0, duration: 0.8, ease: 'back.out(1.7)' }, 0.8)                                     // the date lands: the big 14, then its words
-      .to(whenLines, { autoAlpha: 1, x: 0, duration: 0.7, stagger: 0.07 }, 0.92)
+      .to(blessing, { autoAlpha: 1, y: 0, duration: 0.55 }, 0.3)
+      .to(names, { yPercent: 0, duration: 0.8, stagger: 0.07, ease: 'expo.out' }, 0.32)
+      .to(weds, { autoAlpha: 1, scale: 1, rotate: -5, duration: 0.6, ease: 'back.out(2.4)' }, 0.5)   // the tag snaps in between the two names, to its resting tilt
+      .to(num, { autoAlpha: 1, scale: 1, rotate: 0, duration: 0.65, ease: 'back.out(1.7)' }, 0.56)                                     // the date lands: the big 14, then its words
+      .to(whenLines, { autoAlpha: 1, x: 0, duration: 0.55, stagger: 0.05 }, 0.62)
       .call(finish, null, 1.1)
-      .to(spanTitle, { autoAlpha: 1, y: 0, duration: 0.6 }, 1.16)
-      .to(track, { autoAlpha: 1, duration: 0.5, ease: 'power1.out' }, 1.18)
-      .to(marks, { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.09 }, 1.2)
-      .to(cta, { autoAlpha: 1, scale: 1, y: 0, duration: 0.6, ease: 'back.out(2)', clearProps: 'transform' }, 1.42);
+      .to(spanTitle, { autoAlpha: 1, y: 0, duration: 0.5 }, 0.74)
+      .to(track, { autoAlpha: 1, duration: 0.4, ease: 'power1.out' }, 0.76)
+      .to(marks, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.05 }, 0.76)
+      .to(cta, { autoAlpha: 1, scale: 1, y: 0, duration: 0.5, ease: 'back.out(2)', clearProps: 'transform' }, 0.86);   // all of it has landed 1.4 s after the panels began to move
 
     // a tap, a key or a scroll skips ahead; return visits in the same session are brisk
     const pace = (v) => { intro.timeScale(v); rest.timeScale(v); };

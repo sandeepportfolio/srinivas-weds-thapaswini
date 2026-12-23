@@ -367,9 +367,7 @@ function pan(h, f) {
 }
 
 /* ------------------------------------------------------------------ timing */
-const DELAY = 0.62, BUILD = 3.2;                               // the opener's colour panels need about 0.6 s to clear the island: only then does it start to build
-// the one flame: it is there from the very first frame, high over the place where the lotus will open, so the opener's flame can hand over
-// to it; it comes down riding the slab, and settles into the flower once that has opened
+// the one flame, in the lotus: the opener's flame hands over to it (see flame, below)
 const PX = 4.5, PZ = 0.2, LAMP_S = 1.6, LAMP_Y = 0.94, HOVER = 0.22, FLAME0 = 0.8, FALL = 9;
 
 export default {
@@ -379,9 +377,9 @@ export default {
   overlay: { petals: 0.22, dust: 0, colors: ['#ff9f1c', '#ff5fa2', '#fff6e6'], light: 1.2 },
   pan,
   /** World-space base and tip of the lamp flame at the first frame (for the opener's flame-to-lotus match cut). */
-  flame: { base: [PX, FALL + LAMP_Y + HOVER + 0.4 * LAMP_S, PZ], tip: [PX, FALL + LAMP_Y + HOVER + (0.4 + 0.4 * FLAME0) * LAMP_S, PZ] },
+  flame: { base: [PX, LAMP_Y + 0.4 * LAMP_S, PZ], tip: [PX, LAMP_Y + 0.8 * LAMP_S, PZ] },
 
-  build({ quality } = {}) {
+  *build({ quality } = {}) {
     const g = new THREE.Group();
     const ch = new Choreo();
     const crowds = [];
@@ -393,6 +391,7 @@ export default {
     const MX = 6.35, MZ = 3.25;                          // the muggu in the front corner
     const CARTX = 4.81, CARTZ = -5.61, CART_S = 1.35, CART_RY = -Math.PI * 0.75;
 
+    yield;
     /* ---------------------------------------------------------------- the ground: a slab that slaps down with its design painted on, and a ghat stepping into the Krishna */
     const SZ = -1.8, FY = 0.6;                         // the slab's centre line and the height of the plaza floor
     const floor = [];
@@ -405,6 +404,7 @@ export default {
     for (let k = 0; k < 8; k++) lay(gDot(0.075, 8), C.turmeric, TX + Math.cos((k + 0.5) / 8 * TAU) * 0.98, DZ + Math.sin((k + 0.5) / 8 * TAU) * 0.98, 0, 0.012);
     lay(gDot(0.2, 12), C.pink, TX, DZ, 0, 0.012);
     [0.82, 3.78].forEach((zz) => lay(gDot(0.1, 8), C.cream, TX, zz, 0, 0.012));
+    yield;
     // a muggu in the front corner: a ring, eight loops, dots between
     lay(gRing(0.78, 0.88, 36), C.marigold, MX, MZ);
     for (let k = 0; k < 8; k++) {
@@ -415,12 +415,15 @@ export default {
     // a mat for the bullock cart to draw up on
     lay(gPad(4.4, 2.2, 0.55), C.turmeric, CARTX - 0.61, CARTZ + 0.61, CART_RY);
     lay(gPad(4.18, 1.98, 0.45), C.teal, CARTX - 0.61, CARTZ + 0.61, CART_RY, 0.012);
+    yield;
     const base = fuse([paint(gSlab(15, 12.4, 0.36, 0.7), C.plinth), paint(gSlab(14.7, 12.1, 0.3, 0.6), C.cream, 0, 0.3, 0), ...floor]);
     base.position.set(0, 0, SZ);
     g.add(base);
+    yield;
     const ghat = fuse([paint(gBox(13.4, 0.42, 0.9, 0.08), '#ffdcae', 0, 0, 4.55), paint(gBox(13.4, 0.22, 0.8, 0.08), '#f6c088', 0, 0, 5.2)]);
     g.add(ch.slide(ghat, 0.075, { from: [0, 0, -1.7], dur: 0.1 }));
 
+    yield;
     /* ---------------------------------------------------------------- Indrakeeladri: three soft terraces that swell one on another */
     let hy = FY;
     [[4.3, 0.62, 0, 0], [3.5, 0.6, -0.15, -0.2], [2.75, 0.56, -0.3, -0.4]].forEach(([R, h, dx, dz], i) => {
@@ -436,6 +439,7 @@ export default {
     const flights = [[2.15, 1.82, 0.373], [2.53, 1.82, 0.187], [3.02, 1.22, 0.4], [3.4, 1.22, 0.2], [3.94, 0.6, 0.413], [4.32, 0.6, 0.207]];   // [z from the hill centre, base y, height]
     addCrowd(g, crowd(gBox(1.3, 1, 0.38, 0.05, 1), mat(C.cream), flights.map(([z, y, h], k) => ({ p: [TX, y, HZ + z], s: [1, h, 1], kind: 'rise', at: 0.2 + (5 - k) * 0.016, dur: 0.08 }))));
 
+    yield;
     /* ---------------------------------------------------------------- the gopuram: a stone storey, six candy tiers, a barrel-vault crown, gold kalasams */
     const temple = new THREE.Group();
     temple.position.set(TX, TY, TZ);
@@ -464,7 +468,9 @@ export default {
     const tw = [2.84, 2.56, 2.28, 2.02, 1.78, 1.56], td = [1.98, 1.78, 1.58, 1.4, 1.24, 1.1], th = [0.8, 0.76, 0.72, 0.68, 0.64, 0.6];
     const odd = (v) => 2 * Math.round((v - 1) / 2) + 1;
     let y = H0;
-    tw.forEach((w, i) => {
+    for (let i = 0; i < tw.length; i++) {
+      yield;
+      const w = tw[i];
       const d = td[i], h = th[i], col = C.tiers[i], deep = shade(col, 0.55), nh = h - 0.34;
       const parts = [paint(gBox(w, h, d, 0.09), col), paint(gBox(w + 0.2, 0.13, d + 0.2, 0.06, 1), tint(col, 0.5), 0, h - 0.13, 0)];
       const nf = odd((w - 0.3) / 0.42), pf = (w - 0.3) / nf;
@@ -485,7 +491,8 @@ export default {
       panePts.push({ x: w / 2 + 0.045, y: y + 0.13, z: 0, ry: Math.PI / 2, sx: ps * 0.5, sy: nh, key: i + 1, at: 0.855 + i * 0.014 });
       y += h;
       ledge(w + 0.2, d + 0.2, y, i + 1);
-    });
+    }
+    yield;
 
     // the crown: a barrel vault with horseshoe gables, a row of kalasams along the ridge, a saffron pennant
     const crown = new THREE.Group();
@@ -519,6 +526,7 @@ export default {
     doorLight.position.set(0, 0.8, D0 / 2 + 0.9);
     temple.add(doorLight);
 
+    yield;
     /* ---------------------------------------------------------------- the lotus pond, and the one flame */
     const pond = new THREE.Group();
     const rim = new THREE.Mesh(gLathe([[2.6, 0], [2.6, 0.16], [2.54, 0.25], [2.42, 0.29], [2.3, 0.25], [2.24, 0.16], [2.24, 0.05]], 56), mat(C.teal, { rough: 0.7 }));
@@ -565,6 +573,7 @@ export default {
     lampLight.position.set(PX, 2.6, PZ);
     g.add(lampLight);
 
+    yield;
     /* ---------------------------------------------------------------- the couple on a painted dais */
     const dais = fuse([
       paint(gCyl(1.66, 1.72, 0.14, 44), C.grape),
@@ -579,6 +588,7 @@ export default {
     rain.position.set(DX, 0.8, DZ);
     g.add(rain);
 
+    yield;
     /* ---------------------------------------------------------------- bushes and boulders (instanced blobs), each flowering bush with its blossom a beat behind it */
     const G1 = '#2a9d63', G2 = '#3db877', G3 = '#66d594';
     const blobs = [
@@ -596,6 +606,7 @@ export default {
     });
     addCrowd(g, crowd(gBall(1, 9).translate(0, 0.55, 0), mat('#ffffff', { rough: 0.9 }), blobs));
 
+    yield;
     /* ---------------------------------------------------------------- palms spring up; a banana plant stands at the foot of the left palm, its fruit toward the camera */
     const plants = [
       [palmGeo(5.2, 0.7, 0.2), 6.6, -5.3, 0.4, 0.4], [palmGeo(4.0, -0.5, 1.1), 3.0, -7.0, 2.2, 0.44], [palmGeo(4.4, 0.55, 0.7), -6.6, 3.4, 2.6, 0.48], [bananaGeo(2.3), -5.35, 3.4, -Math.PI / 4, 0.5],
@@ -610,6 +621,7 @@ export default {
     ]);
     g.add(ch.pop(place(kalash, MX, FY, MZ), 0.6, { dur: 0.1 }));
 
+    yield;
     /* ---------------------------------------------------------------- a marigold toranam unrolls between two tall posts, an arch over the path to the steps */
     const GZ = 1.6, GA = [TX - 1.5, FY + 3.42, GZ], GB = [TX + 1.5, FY + 3.42, GZ], SAG = 0.55;
     const postGeo = mergeGeometries([paint(gCyl(0.08, 0.1, 3.4, 10), C.turmeric), paint(gCyl(0.22, 0.26, 0.14, 14), C.rani), paint(gCyl(0.12, 0.12, 0.08, 10), C.rani, 0, 1.7, 0), paint(gBall(0.17, 10), C.rani, 0, 3.5, 0)], false);
@@ -624,6 +636,7 @@ export default {
     garland.instanceColor.needsUpdate = true;
     g.add(garland);
 
+    yield;
     /* ---------------------------------------------------------------- the Prakasam Barrage: nine identical gates between pale piers, a hoist over each, a road along the top, built bank to bank */
     const NBAY = 9, PITCH = 0.6, PIER = 0.18, SPANZ = NBAY * PITCH, ABUT = 1.35, BLEN = SPANZ + PIER + ABUT * 2;
     const barrage = new THREE.Group();
@@ -670,6 +683,7 @@ export default {
     barrage.add(foam);
     const lifts = new Float32Array(NBAY);
 
+    yield;
     /* ---------------------------------------------------------------- white birds wheeling in the open sky to the right of the tower (two wings each) */
     const NB = 4, BIRD = [3.25, 9.0, -6.25];
     const wingGeo = new THREE.BoxGeometry(0.84, 0.05, 0.38, 3, 1, 1).translate(0.42, 0, 0);
@@ -684,13 +698,15 @@ export default {
     wings.frustumCulled = false; bodies.frustumCulled = false;
     g.add(wings, bodies);
 
+    yield;
     /* ---------------------------------------------------------------- a Kondapalli bullock cart rolls in between the palms and draws up on its mat */
     const { cart, wheels, heads } = bullockCart();
     cart.scale.setScalar(CART_S);
     g.add(ch.slide(place(cart, CARTX, FY, CARTZ, CART_RY), 0.54, { from: [2.2, 0, -2.2], dur: 0.2 }));
 
+    yield;
     /* ---------------------------------------------------------------- motion */
-    let H = 0, lastA = -1, lastH = -1;
+    let H = 0, lastA = -1, lastH = -1, landing = 0, landed = false;
     // scroll beats, all pure functions of the pinned playhead H: the temple lights storey by storey (0.30 → 0.55),
     // the barrage lamp by lamp (0.55 → 0.72), then the gates lift in a ripple from bank to bank (0.72 → 0.92)
     const snap = (x) => (x <= 0 || x >= 1 ? 1 : 1 + 0.6 * (1 - x) * Math.min(1, x * 5));
@@ -703,8 +719,15 @@ export default {
       group: g,
       update({ d, time, frame }) {
         const still = !!(frame && frame.reduced);
-        // the island keeps its own clock: it starts once the opener has cleared (the world's `a` starts too soon for that)
-        const a = still ? 1 : clamp((time - DELAY) / BUILD);
+        // The island is whole when the panels part. All it does is come to rest: it lands, softly, in the time the panels take to
+        // clear. That runs on the wall clock, so a slow device does not stretch it.
+        const a = 1;
+        if (!landed) {
+          if (time > 0 && !still && !landing) landing = performance.now();
+          const t = still ? 1 : landing ? clamp((performance.now() - landing) / 800) : 0, k = 1 - easeOutBack(t, 1.4);
+          g.position.y = -0.55 * k; g.scale.setScalar(1 - 0.035 * k);
+          landed = t >= 1;
+        }
         // reduced motion gets one composed still: everything lit, the gates down
         H = still ? 0.715 : clamp(d / 0.88);
         ch.play(a);
@@ -772,7 +795,7 @@ export default {
         ping.scale.set(pg > 0 ? pr : 0.0001, 1, pg > 0 ? pr : 0.0001);
 
         // --- petals rain on the couple as they land, then thin out (a few keep falling for good)
-        rain.userData.update(time, seg(a, 0.67, 0.14) * (1 - 0.8 * smooth(clamp((time - DELAY - 4.2) / 2.5))), 1.5);
+        rain.userData.update(time, seg(a, 0.67, 0.14) * (1 - 0.8 * smooth(clamp((time - 2.4) / 2.5))), 1.5);
 
         // --- ripples leave the lotus and sink at the rim
         for (let i = 0; i < 2; i++) {

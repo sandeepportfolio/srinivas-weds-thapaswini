@@ -97,6 +97,15 @@ export function createStage({ canvas, quality }) {
   const composer = new EffectComposer(renderer, target);
   const renderPass = new RenderPass(emptyScene, camera);
   const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.7, 0.8);
+  // One pixel whose shading ran out of numbers (NaN) is a speck nobody sees; the bloom would smear it over the whole frame,
+  // which is then black for that frame. So the bloom only ever starts from real, sane brightness.
+  {
+    const m = bloomPass.materialHighPassFilter, read = /vec4 texel = texture2D\( tDiffuse, vUv \);/;
+    if (read.test(m.fragmentShader)) {
+      m.fragmentShader = m.fragmentShader.replace(read, '$& texel.r = texel.r > 0.0 ? min( texel.r, 64.0 ) : 0.0; texel.g = texel.g > 0.0 ? min( texel.g, 64.0 ) : 0.0; texel.b = texel.b > 0.0 ? min( texel.b, 64.0 ) : 0.0;');
+      m.needsUpdate = true;
+    }
+  }
   const outputPass = new OutputPass();
   const finalPass = new ShaderPass(FinalShader);
   composer.addPass(renderPass);
@@ -132,7 +141,7 @@ export function createStage({ canvas, quality }) {
   let overlay = null;       // { scene, camera, update }
   let frames = 0;
   let slowFrames = 0;
-  let emaMs = 16;
+  let emaMs = 16, dev = 0;
 
   function resize(w, h) {
     size.w = Math.max(1, Math.round(w));
@@ -221,29 +230,43 @@ export function createStage({ canvas, quality }) {
     renderer.toneMappingExposure = rig.exposure;
   }
 
-  function adapt(ms) {
+  /* ---- how much this device can take --------------------------------------------------------------------------------
+     A change of resolution, bloom or shadows is a visible jump, so none is ever made while the picture is on screen. The
+     level is settled once behind the closed curtain (judge), and may be lowered later only while a page section lies over
+     the whole canvas (relieve). watch() keeps the score in between. */
+  function watch(ms) {
+    if (quality.locked || ms > 100) return;            // (a gap that long is a pause or another app, not a slow frame)
+    dev += (Math.abs(ms - emaMs) - dev) * 0.05;
+    emaMs += (ms - emaMs) * 0.1;
+    if (++frames < 45) return;
+    // frames that arrive every 33 ms like clockwork are a phone saving its battery: drawing less would not bring any more
+    const capped = emaMs > 31 && emaMs < 36 && dev < 4;
+    if (emaMs > 25 && !capped) slowFrames++; else slowFrames = Math.max(0, slowFrames - 2);
+  }
+  function lower() {
+    if (size.dpr > quality.minDpr + 0.01) { size.dpr = Math.max(quality.minDpr, size.dpr - (emaMs > 45 ? 1 : 0.25)); resize(size.w, size.h); }
+    else if (bloomPass.enabled && emaMs > 34) bloomPass.enabled = false;
+    else if (!quality.lowPower && emaMs > 40) quality.lowPower = true;      // the world sheds its shadows
+    else return false;
+    return true;
+  }
+  /** Behind the curtain: `ms` is what one frame took from being asked for to being finished by the GPU. */
+  function judge(ms) {
     if (quality.locked) return;
-    emaMs = emaMs * 0.9 + ms * 0.1;
-    frames++;
-    if (frames < 45) return; // ignore warm-up (shader compiles, first uploads)
-    if (emaMs > 25) slowFrames++; else slowFrames = Math.max(0, slowFrames - 2);
-    if (slowFrames > 50) {
-      slowFrames = 0;
-      if (size.dpr > quality.minDpr + 0.01) {
-        size.dpr = Math.max(quality.minDpr, size.dpr - 0.25);
-        resize(size.w, size.h);
-      } else if (bloomPass.enabled && emaMs > 34) {
-        bloomPass.enabled = false; // weak GPU: drop the bloom…
-      } else if (!quality.lowPower && emaMs > 40) {
-        quality.lowPower = true;   // …and then let the scene shed its own extras (shadows)
-      }
-    }
+    if (ms > 45 && size.dpr > quality.minDpr + 0.01) { size.dpr = ms > 70 ? quality.minDpr : Math.max(quality.minDpr, size.dpr - 0.25); resize(size.w, size.h); }
+    if (ms > 90) bloomPass.enabled = false;
+  }
+  /** Call only while nothing of the canvas can be seen. */
+  function relieve() {
+    if (quality.locked || slowFrames < 60) return;
+    lower();
+    slowFrames = frames = 0;
   }
 
   /** Render one frame. `frame` is passed straight to the active chapter. */
   const stats = { calls: 0, triangles: 0, points: 0 };
   function render(frame, ms = 16) {
-    adapt(ms);   // first: a change of resolution empties the canvas, so it must be followed by this frame's drawing
+    watch(ms);
     renderer.info.reset();
     finalPass.uniforms.uTime.value = frame.time;
     frame.camera = camera;
@@ -359,7 +382,7 @@ export function createStage({ canvas, quality }) {
   const stage = {
     renderer, get camera() { return camera; }, perspCamera, orthoCamera, composer, bloomPass, finalPass, rig, shift, pointer, size, stats,
     orthoHalf: 12,
-    resize, setChapter, setVeil, render, warm, warmPasses, ready, drawn,
+    resize, setChapter, setVeil, render, warm, warmPasses, ready, drawn, judge, relieve,
     setOverlay(o) { overlay = o; if (o && o.resize) o.resize(size); },
     get current() { return current; },
     dispose() { composer.dispose(); target.dispose(); compileTarget.dispose(); quad.geometry.dispose(); renderer.dispose(); },

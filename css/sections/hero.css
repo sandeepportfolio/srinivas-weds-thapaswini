@@ -22,6 +22,10 @@ html.js.opened .opener { display: none; }
 .opener__glow { position: absolute; inset: -45%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 197, 49, 0.42), rgba(255, 95, 162, 0.14) 48%, rgba(255, 95, 162, 0) 72%); opacity: 0; }
 .opener__letters { position: absolute; left: 0; right: 0; bottom: clamp(2.5rem, 10vh, 5.5rem); display: flex; justify-content: center; align-items: baseline; gap: 0.14em; color: var(--jasmine); font-family: var(--font-display); font-weight: 800; font-variation-settings: 'opsz' 96; letter-spacing: -0.04em; font-size: clamp(2rem, 6.4vmin, 3rem); line-height: 1; opacity: 0; animation: opener-rise 0.9s 0.35s var(--ease-spring) forwards; }
 .opener__letters .amp { color: var(--pink); }
+/* the page is still being finished: the flame breathes (on the compositor, so it never sticks while the script works) */
+.opener.is-waiting .opener__flame { animation: opener-breathe 1.1s ease-in-out infinite alternate; }
+.opener.is-waiting .opener__glow { animation: opener-breathe 1.1s ease-in-out infinite alternate; }
+@keyframes opener-breathe { to { scale: 1.09 1.16; } }
 @keyframes opener-draw { to { stroke-dashoffset: 0; } }
 @keyframes opener-fade { to { opacity: 0.95; } }
 @keyframes opener-rise { from { opacity: 0; transform: translateY(0.5em) scale(0.9); } to { opacity: 1; transform: none; } }
@@ -38,15 +42,13 @@ html.js.opened .opener { display: none; }
 .hero__names { --fs: min(var(--fs-names), 16.5 * var(--v)); font-size: var(--fs); margin-top: clamp(0.3rem, 1.2 * var(--v), 1.1rem); display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap; }
 .hero__mask { display: block; overflow: hidden; padding: 0.06em 0.06em 0.2em 0.02em; margin: -0.06em -0.06em -0.2em -0.02em; }
 .hero__name { display: block; }
-/* the second line is set to the width of the first: "weds" is a pink tag that fills exactly what Srinivas leaves free,
+/* the first line is set to the width of the second: "weds" is a pink tag that fills exactly what Srinivas leaves free,
    so the block stays 4.61em x 1.8em */
 .hero__row { display: flex; align-self: stretch; align-items: baseline; justify-content: space-between; }
 .hero__weds {
   display: inline-block; font-size: 0.41em; line-height: 1; letter-spacing: -0.035em; padding: 0.14em 0.36em 0.22em; margin-block: -0.6em; border-radius: 0.36em;
   background: var(--pink); color: var(--ink); box-shadow: 0.09em 0.11em 0 var(--rani); transform: rotate(-5deg); position: relative; top: -0.24em;
 }
-.hero__families { margin-top: clamp(0.6rem, 1.7 * var(--v), 1.2rem); color: var(--fg); letter-spacing: 0.3em; font-size: clamp(0.75rem, 0.62rem + 0.35vw, 0.875rem); opacity: 0.9; }
-.hero__families i { font-style: normal; opacity: 0.5; padding-inline: 0.6em; }
 
 /* The wedding day: a giant 14 in the turmeric of the lettering on the islands, with the day, the month and the place set beside it.
    Everything in the lockup is a share of --d, the size of the numeral. (js/world/islands/hero.js measures this block to frame the island.) */
@@ -101,7 +103,7 @@ html.motion-paused .hero__cta svg { animation: none; }
   .hero__copy { width: 56%; align-self: center; padding-top: calc(3.6rem + var(--safe-top, 0px)); padding-bottom: 0.5rem; }
   .hero__names { --fs: min(6.6vw, 13.5 * var(--v)); margin-top: 0.2rem; }
   .hero__blessing { font-size: 0.95rem; }
-  .hero__families, .hero__span-title, .hero__days span { display: none; }
+  .hero__span-title, .hero__days span { display: none; }
   .hero__when { --d: min(13vw, 25 * var(--v)); margin-top: 0.7rem; }
   .hero__day, .hero__venue { font-size: 0.875rem; }
   .hero__more { margin-top: 0.8rem; display: flex; align-items: center; gap: 1.4rem; width: 100%; }

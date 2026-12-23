@@ -19,10 +19,12 @@ export function createJourney({ chapters }) {
   const screenH = () => Math.max(window.innerHeight, (film && film.clientHeight) || 0);
   let vh = screenH();
   let opaque = [];
+  let pageH = 0;           // the height of the whole page, as last measured
   const n = chapters.length;
 
   function measure() {
     vh = screenH();
+    pageH = document.documentElement.scrollHeight;
     const y0 = window.scrollY;
     knots = [];
     chapters.forEach((c, i) => {
@@ -71,9 +73,11 @@ export function createJourney({ chapters }) {
     // "hold" = progress through the pinned part only (0 when the veil has just lifted, 1 when it starts to return)
     const hold = clamp((progress - a0) / (1 - a0 - a1), 0, 1);
     // is the canvas completely hidden behind an opaque editorial section?
-    let covered = false;
-    for (const [t, b] of opaque) { if (t <= y + 1 && b >= y + vh - 1) { covered = true; break; } }
-    return { s, index, id: c.id, progress, hold, veil, veilDir, covered, units: y / Math.max(1, vh), groundBefore: c.groundBefore, groundAfter: c.groundAfter };
+    // `deep`: and will be for another whole screen in either direction. A phone scrolls the page before it runs any script, so
+    // the canvas has to be drawing again well before the edge of the page above it comes into view.
+    let covered = false, deep = false;
+    for (const [t, b] of opaque) { if (t <= y + 1 && b >= y + vh - 1) { covered = true; deep = t <= y - vh && b >= y + 2 * vh; break; } }
+    return { s, index, id: c.id, progress, hold, veil, veilDir, covered, deep, y, units: y / Math.max(1, vh), groundBefore: c.groundBefore, groundAfter: c.groundAfter };
   }
 
   /** Scroll position at which chapter `id` is at progress p (for nav links / tests). */
@@ -85,6 +89,26 @@ export function createJourney({ chapters }) {
     return c.start + (c.end - c.start) * t;
   }
 
+  /**
+   * Where the guest is, in terms that outlive a change of the screen's shape: how far through a pinned stop, or through the
+   * stretch between two, or through a page section (by what is a little above the middle of the screen).
+   */
+  function placeAt(y) {
+    const eye = y + vh * 0.4;
+    for (let i = 0; i < opaque.length; i++) { const [t, b] = opaque[i]; if (eye >= t && eye < b) return { page: i, f: (eye - t) / (b - t) }; }
+    for (let i = 0; i < n; i++) {
+      const c = chapters[i];
+      if (y <= c.end) return y < c.start ? { before: i, f: (c.start - y) / vh } : { stop: i, f: (y - c.start) / Math.max(1, c.end - c.start) };
+    }
+    return { stop: n - 1, f: 1, over: y - chapters[n - 1].end };
+  }
+  function yOf(p) {
+    if (p.page !== undefined) { const [t, b] = opaque[p.page]; return Math.max(0, Math.round(t + p.f * (b - t) - vh * 0.4)); }
+    if (p.before !== undefined) return Math.max(0, Math.round(chapters[p.before].start - p.f * vh));
+    const c = chapters[p.stop];
+    return Math.round(c.start + p.f * (c.end - c.start) + (p.over || 0));
+  }
+
   measure();
-  return { measure, sample, scrollFor, chapters, HANDOFF };
+  return { measure, sample, scrollFor, placeAt, yOf, chapters, HANDOFF, get pageHeight() { return pageH; } };
 }

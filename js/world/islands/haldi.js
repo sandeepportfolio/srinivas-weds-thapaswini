@@ -219,7 +219,7 @@ export default {
   // a very slow rise while the island holds (it must stay near zero on arrival: the world applies it at once)
   pan: (h) => [h * 0.22, 0, h * 0.22],
 
-  build({ quality }) {
+  *build({ quality }) {
     const g = new THREE.Group(); const ch = new Choreo();
     const BRASS = mat(INK.brass, { rough: 0.36, metal: 0.45 });
     const clay = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, side: THREE.DoubleSide });   // painted, fused props
@@ -230,11 +230,13 @@ export default {
     const put = (obj, x, y, z, ry = 0) => { obj.position.set(x, y, z); obj.rotation.y = ry; return obj; };
     const named = (obj, name) => { obj.name = name; return obj; };
 
+    yield;
     /* ---------------------------------------------------------------- the courtyard: three stacked slabs */
     g.add(ch.pop(named(solid(slabGeo(15, 15, 0.3, 1.1), INK.base), 'slab'), 0, { dur: 0.2 }));
     g.add(ch.pop(put(solid(slabGeo(14.6, 14.6, 0.16, 0.95, 0.05), INK.kerb), 0, 0.27, 0), 0.03, { dur: 0.2 }));
     g.add(ch.pop(put(solid(slabGeo(14.0, 14.0, 0.2, 0.7, 0.05), INK.floor), 0, 0.4, 0), 0.06, { dur: 0.2 }));
 
+    yield;
     /* ---------------------------------------------------------------- the giant 13 on its step, wearing a garland */
     const NX = -0.4, NZ = -5.85, STEP = 0.4;
     const num = tk.text3d('13', { size: 5.6, depth: 1.35, color: mat(INK.num, { rough: 0.62 }), side: mat(INK.numSide, { rough: 0.62 }), tracking: 0.05 });
@@ -246,6 +248,7 @@ export default {
     ch.stagger(num.userData.chars, 0.16, 0.08, 'drop', { from: 8 / num.children[0].scale.x, dur: 0.2 });
     g.add(num);
 
+    yield;
     /* ---------------------------------------------------------------- garlands: every bead on the island is one instanced mesh */
     const beadList = [];
     const swag = (ax, ay, az, bx, by, bz, n, sag, t0, t1, swx, swz, colors, r = 0.17) => {
@@ -266,6 +269,7 @@ export default {
     tassel(gax, gy, gz, 3, 0.36, 0.83, 1, 0.25, [INK.yellow, INK.orange]);
     tassel(gbx, gy, gz, 3, 0.36, 0.95, 1, 0.25, [INK.yellow, INK.orange]);
 
+    yield;
     /* ---------------------------------------------------------------- the toranam gate along the back-left edge, a banana plant tied to each post */
     const GX = -6.45, GZ0 = -3.4, GZ1 = 5.6, GH = 4.9, GY = 4.5;
     const gateParts = [];
@@ -315,6 +319,7 @@ export default {
     ];
     ch.stagger(plants, 0.4, 0.04, 'rise', { dur: 0.2 }); plants.forEach((p) => g.add(p));
 
+    yield;
     /* ---------------------------------------------------------------- the urli: brass bowl, water, a lamp at the heart, the spiral of marigolds */
     const urli = new THREE.Group(); urli.name = 'urli';
     urli.add(lathe([[0, 0], [1.72, 0], [1.8, 0.1], [1.72, 0.22], [2.05, 0.36], [2.76, 0.74], [3.02, 1.04], [3.1, 1.17], [3.0, 1.25], [2.86, 1.15], [2.74, 0.98], [0, 0.94]], BRASS, 48));
@@ -345,6 +350,7 @@ export default {
     const spiral = new THREE.Group(); spiral.add(heads); spiral.position.set(UX, FLOOR + 1.04, UZ);
     g.add(spiral);
 
+    yield;
     /* ---------------------------------------------------------------- the muggu: a white lotus drawn on the floor around the urli */
     // A complete figure with nothing standing on it: a ring, sixteen petals that open in pairs from where the couple sit,
     // a dot between every two petals and, last, two small dots beside each. The couple's planks flank the petal at 168.75 degrees.
@@ -380,6 +386,7 @@ export default {
     };
     drawMuggu(0, 0);
 
+    yield;
     /* ---------------------------------------------------------------- props, all standing clear of the muggu */
     // The world's boat sails along the right edge (local x about 6.5) while the island assembles, so the tall props keep
     // inside x = 5.5 and each one pops in just after the boat has passed it.
@@ -440,6 +447,7 @@ export default {
     const basket = named(put(fuse(basketParts, clay), 3.7, FLOOR, 6.0), 'basket'); basket.scale.setScalar(0.9);
     g.add(ch.pop(basket, 0.62, { dur: 0.12 }));
 
+    yield;
     /* ---------------------------------------------------------------- the couple on their planks, and the family who dab them with paste */
     const SIT_R = 5.75, SEAT = 0.2, BIG = 1.1;
     const sit = (kind, body, accent, deg, t) => {
@@ -519,6 +527,7 @@ export default {
     armP.add(named(fuse(armParts(armLen, INK.white, PAL.skin), clay), 'arm'));
     armP.rotation.y = Math.atan2(-armP.position.x, armLen);
 
+    yield;
     /* ---------------------------------------------------------------- the shower of marigold petals, gathered over the couple and the flower */
     const PN = quality.count(200, 80), TOP = 9.5;
     const fallGeo = lensGeo(0.42, 0.24).translate(0, -0.21, 0).rotateX(-Math.PI / 2);

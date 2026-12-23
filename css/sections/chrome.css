@@ -66,7 +66,7 @@ a.nav__chip:active, button.nav__chip:active { transform: scale(0.95); }
 .nav__strip { display: block; transform: translateY(-66.6667%); transition: transform 0.7s var(--ease-spring); }   /* 2 3 [4] */
 .nav__strip b { display: block; height: 1em; font-weight: inherit; }
 
-.nav__toggle { order: 4; padding-inline: 1.15rem 0.45rem; }
+.nav__toggle { order: 5; padding-inline: 1.15rem 0.45rem; }
 .nav__burger { position: relative; flex: none; width: 1.875rem; height: 1.875rem; border-radius: 50%; background: var(--pink); transition: transform 0.5s var(--ease-spring); }
 .nav__burger i { position: absolute; left: 50%; top: 50%; width: 0.875rem; height: 0.1875rem; margin: -0.09375rem 0 0 -0.4375rem; border-radius: 0.1875rem; background: var(--ink); }
 .nav__burger i:first-child { transform: translateY(-0.1875rem); }
@@ -74,8 +74,45 @@ a.nav__chip:active, button.nav__chip:active { transform: scale(0.95); }
 .nav__burger--x i:first-child { transform: rotate(45deg); }
 .nav__burger--x i:last-child { transform: rotate(-45deg); }
 
+/* the music switch: a round pill beside Menu. Waiting: the note with a pink dot. Playing: an equaliser. Off: the note struck through. */
+.nav__music { position: relative; order: 4; width: 2.75rem; padding: 0; }
+.nav__music::before { content: ''; position: absolute; inset: -0.25rem -0.125rem; border-radius: inherit; }   /* a little more to aim at */
+.nav__note { width: 1.375rem; height: 1.375rem; margin-left: -0.0625rem; overflow: visible; }
+.nav__slash { display: none; stroke: var(--chip-amp); }
+.nav__music[data-music='off'] .nav__slash { display: block; }
+.nav__music[data-music='off'] .nav__note path:not(.nav__slash), .nav__music[data-music='off'] .nav__note ellipse { opacity: 0.55; }
+.nav__music[data-music='wait']::after { content: ''; position: absolute; right: 0.5rem; top: 0.5rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--chip-amp); animation: music-wait 1.8s var(--ease-in-out) infinite alternate; }
+@keyframes music-wait { from { transform: scale(0.8); } to { transform: scale(1.25); } }
+.nav__eq { display: none; align-items: center; gap: 0.1875rem; height: 1.125rem; }
+.nav__music[data-music='on'] .nav__eq { display: flex; }
+.nav__music[data-music='on'] .nav__note { display: none; }
+.nav__eq i { width: 0.1875rem; height: 100%; border-radius: 0.1875rem; background: var(--chip-amp); transform: scaleY(0.5); animation: music-eq 0.9s var(--ease-in-out) infinite alternate; }
+.nav__eq i:nth-child(1) { animation-duration: 0.72s; }
+.nav__eq i:nth-child(2) { transform: scaleY(1); animation-duration: 0.94s; animation-delay: -0.5s; }
+.nav__eq i:nth-child(3) { transform: scaleY(0.7); animation-duration: 0.62s; animation-delay: -0.25s; }
+.nav__eq i:nth-child(4) { transform: scaleY(0.4); animation-duration: 0.83s; animation-delay: -0.7s; }
+@keyframes music-eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+/* a few seconds after the page opens: what the note is waiting for */
+.nav__hint { position: absolute; right: 0; top: calc(100% + 0.375rem); display: flex; align-items: center; height: 1.875rem; padding-inline: 0.8rem; border-radius: var(--radius-pill); background: var(--deck); color: var(--jasmine); box-shadow: inset 0 0 0 1.5px rgba(255, 246, 230, 0.22); font-size: 0.875rem; font-weight: 600; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(-0.375rem) scale(0.9); transform-origin: calc(100% - 1.375rem) 0; transition: opacity 0.3s linear, transform 0.45s var(--ease-spring), visibility 0s 0.45s; }
+.is-hinting .nav__hint { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+
+@media (min-width: 600px) and (max-height: 519.98px) { .nav__hint { top: calc(100% + 0.125rem); height: 1.5rem; padding-inline: 0.65rem; font-size: 0.8125rem; } }
+/* phones: it stays inside the bar, in the place of the little map, so it never lies over the page moving underneath */
+@media (max-width: 599.98px) {
+  .nav__hint { top: 0; right: calc(100% + 0.375rem); height: 100%; padding-inline: 0.9rem; font-size: 0.875rem; white-space: nowrap; transform: translateX(0.5rem) scale(0.94); transform-origin: 100% 50%; }
+  .nav:has(.is-hinting) > .rail { opacity: 0; }
+}
+@media (max-width: 381px) { .nav__hint { padding-inline: 0.45rem; font-size: 0.75rem; letter-spacing: -0.01em; } }
+@media (max-width: 349px) { .nav__hint { display: none; } }   /* no room: the pink dot on the note has to do */
+/* phones: the map keeps the middle, the music stands by the Menu pill */
+@media (max-width: 599.98px) {
+  .nav.has-music { gap: 0.375rem; }
+  .nav.has-music .rail { margin-inline: auto; }
+}
 @media (min-width: 600px) {
+  .nav__music { grid-column: 4; justify-self: end; margin-right: calc(var(--menu-w, 6.5rem) + 0.5rem); }
   .nav { display: grid; grid-template-columns: 1fr auto auto 1fr; gap: 0; }
+  .nav.has-music { column-gap: 0.375rem; }
   .nav > * { grid-row: 1; }
   .nav__mark { grid-column: 1; justify-self: start; }
   .nav__date { grid-column: 2; display: inline-flex; }
@@ -95,7 +132,7 @@ a.nav__chip:active, button.nav__chip:active { transform: scale(0.95); }
   --deck-rail: var(--violet); --pitch: 1rem; --zig: 0.1875rem; --s: 0.5625rem;
 }
 .rail[data-deck='mid'] { --deck-rail: var(--indigo); }
-.is-live > .rail { transition: transform 0.4s var(--ease-spring), background-color 0.45s var(--ease-out); }
+.is-live > .rail { transition: transform 0.4s var(--ease-spring), background-color 0.45s var(--ease-out), opacity 0.25s linear; }
 .rail__list { display: flex; height: 100%; pointer-events: none; }
 .rail__list li { position: relative; top: calc(var(--z) * var(--zig)); width: var(--pitch); height: 100%; }
 .rail__stop { position: relative; display: grid; place-items: center; width: 100%; height: 100%; -webkit-tap-highlight-color: transparent; }
@@ -111,8 +148,12 @@ a.nav__chip:active, button.nav__chip:active { transform: scale(0.95); }
 @media (hover: hover) { .is-live > .rail:hover { transform: translateY(-2px) scale(1.04); } }
 .is-live > .rail:active { transform: scale(0.95); }
 
-@media (min-width: 600px) { .rail { grid-column: 3; margin-left: 0.5rem; } }
-@media (max-width: 349px) { .rail { display: none; } }
+@media (min-width: 600px) { .rail { grid-column: 3; margin-left: 0.5rem; } .has-music .rail { margin-left: 0; } }
+@media (min-width: 600px) and (max-width: 719.98px) { .has-music .nav__date { display: none; } }   /* no room for the date, the map and the music */
+@media (max-width: 349px) { .rail { display: none; } .nav.has-music .nav__music { margin-left: auto; } }
+/* with the music beside it the map draws itself a little closer on the narrower phones */
+@media (max-width: 429.98px) { .nav.has-music .nav__mark { padding-inline: 0.8rem; } .nav.has-music .rail { padding-inline: 0.5rem; --pitch: 0.9375rem; } }
+@media (max-width: 381px) { .nav.has-music .rail { padding-inline: 0.45rem; --pitch: 0.6875rem; --s: 0.4375rem; } }
 
 /* Room for six real targets: each island is a link, and says its name in a display pill of its own */
 @media (min-width: 768px) and (min-height: 520px) {
@@ -149,6 +190,7 @@ a.nav__chip:active, button.nav__chip:active { transform: scale(0.95); }
   .rail__stop:hover .rail__tip { transform: translate(-50%, 0) scale(1); }
 }
 @media (min-width: 768px) and (max-width: 1099.98px) and (min-height: 520px) and (pointer: coarse) { .rail { --pitch: 2.75rem; } }
+@media (min-width: 768px) and (max-width: 859.98px) and (min-height: 520px) and (pointer: coarse) { .has-music .rail { --pitch: 2.375rem; } }
 
 /* wide screens: a vertical tray, centred in the right gutter. Its label never crosses the page: it speaks from
    one fixed slot in the bar, beside the Menu pill. */
@@ -177,6 +219,9 @@ a.nav__chip:active, button.nav__chip:active { transform: scale(0.95); }
 @media (min-width: 1100px) and (min-height: 520px) and (pointer: coarse) { .rail { --pitch: 2.75rem; } }
 /* the longest label (Haldi, Mehendi & Sangeeth) stops short of the date pill on the narrowest of these */
 @media (min-width: 1100px) and (max-width: 1159.98px) and (min-height: 520px) { .rail__tip { padding: 0 0.7rem; gap: 0.3em; } }
+
+/* where there is room the label speaks from beside the music switch; on narrower windows it covers it for a moment */
+@media (min-width: 1360px) and (min-height: 520px) { .has-music .rail__tip { right: calc(max(var(--gutter), var(--safe-right, 0px)) + var(--sbw-open, 0px) + var(--menu-w, 6.5rem) + 3.75rem); } }
 
 /* ---------- the menu: six coloured slabs on indigo, with Sunday's running order among them, each with a toy from the box ---------- */
 .menu {
@@ -398,6 +443,7 @@ html.menu-open body { padding-right: var(--sbw, 0px); }
   .menu__foot { padding-right: 0; margin-top: 3.375rem; }
   .menu__where::after { display: none; }
   .menu__pause { position: absolute; right: var(--gr); bottom: calc(100% + 0.625rem); }
+  .menu__music { right: auto; left: var(--gl); }
 }
 /* ...and short ones have no room for a tape: the switch alone follows the list, so nothing is cut at the fold */
 @media (max-width: 559px) and (max-height: 659px), (orientation: portrait) and (max-height: 659px) {
@@ -408,7 +454,9 @@ html.menu-open body { padding-right: var(--sbw, 0px); }
   .menu__foot { justify-content: flex-end; min-height: 0; margin-top: 0; padding: 0.125rem var(--gr) calc(0.5rem + var(--safe-bottom, 0px)) var(--gl); background: none; }
   .menu__where { display: none; }
   .menu__pause { position: static; }
+  .menu__music { margin-right: auto; }
 }
+@media (max-width: 349px) { .menu__pause { gap: 0.45rem; padding: 0 0.8rem 0 0.4rem; } }
 /* a phone on its side: the foot moves up into the bar, between the mark and Close, and the list has the rest */
 @media (min-width: 560px) and (max-height: 599px) and (orientation: landscape) {
   .menu { --base: var(--indigo); }
@@ -419,13 +467,31 @@ html.menu-open body { padding-right: var(--sbw, 0px); }
   .menu__pause { pointer-events: auto; }
   .menu__where { display: none; }
 }
-@media (min-width: 820px) and (max-height: 599px) and (orientation: landscape) {
+@media (min-width: 980px) and (max-height: 599px) and (orientation: landscape) {
   /* with room in the bar the line stays, standing still */
   .menu__where { display: block; padding: 0; text-align: center; font-size: 1.0625rem; }
   .menu__where::after { display: none; }
   .menu__ticker, .menu__ticker.is-run { display: inline-flex; padding: 0; animation: none; transform: none; }
   .menu__tick ~ .menu__tick, .menu__ticker.is-run .menu__tick::before { display: none; }
 }
+
+/* ---------- the footer's pair of switches (js/ui/music.js puts the music beside "Pause motion") ---------- */
+.foot .foot__switches { grid-column: 3; grid-row: 1; justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+/* upright phones: both switches and the arrow on one line, so the footer stays low and the lamps behind it stay in view; the mark
+   makes way (the bar and the island both carry it) */
+@media (max-width: 599px) and (max-aspect-ratio: 85/100) {
+  .has-music ~ .page .foot .foot__switches { grid-column: 1 / 3; justify-self: start; flex-wrap: nowrap; gap: 0.375rem; }
+  .has-music ~ .page .foot .foot__mark { display: none; }
+  .has-music ~ .page .foot .foot__top { grid-column: 3; grid-row: 1; padding: 0; }
+  .has-music ~ .page .foot .foot__top-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .has-music ~ .page .foot .foot__motion { gap: 0.45rem; padding: 0.4rem 0.45rem 0.4rem 0.75rem; font-size: 0.9375rem; }
+  .has-music ~ .page .foot .foot__switch { width: 2.5rem; height: 1.625rem; }
+  .has-music ~ .page .foot .foot__switch::after { top: 0.1875rem; left: 0.1875rem; width: 1.25rem; height: 1.25rem; }
+  .has-music ~ .page .foot .foot__motion[aria-pressed='true'] .foot__switch::after { transform: translateX(0.875rem); }
+}
+@media (max-width: 349px) { .has-music ~ .page .foot .foot__motion { gap: 0.3rem; padding: 0.4rem 0.25rem 0.4rem 0.55rem; font-size: 0.875rem; }
+  .has-music ~ .page .foot .foot__switch { width: 2.25rem; }
+  .has-music ~ .page .foot .foot__motion[aria-pressed='true'] .foot__switch::after { transform: translateX(0.625rem); } }
 
 /* ---------- without scripting: the bar sits at the top of the page and the links are a plain set of pills ---------- */
 html:not(.js) .nav { position: absolute; }
@@ -450,6 +516,7 @@ html:not(.js) .menu__list > .menu__sun { flex-basis: 100%; order: 1; }
 }
 
 /* reduced motion (the system setting, or html.reduced): nothing loops */
-@media (prefers-reduced-motion: reduce) { .menu__ticker.is-run { animation: none; padding-left: var(--gl); } .rail__lamp::after, .menu__link[aria-current] .menu__num::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { .nav__eq i, .nav__music::after { animation: none !important; } .menu__ticker.is-run { animation: none; padding-left: var(--gl); } .rail__lamp::after, .menu__link[aria-current] .menu__num::after { display: none; } }
+html.reduced .nav__eq i, html.reduced .nav__music::after { animation: none !important; }
 html.reduced .rail__lamp::after, html.reduced .menu__link[aria-current] .menu__num::after { display: none; }
 html.reduced .menu__link[aria-current] .menu__here { animation: none; }

@@ -163,7 +163,7 @@ export default {
     return PAN;
   },
 
-  build({ quality }) {
+  *build({ quality }) {
     const g = new THREE.Group(); const ch = new Choreo(); const r = rng(77);
     const v = new THREE.Vector3(), s3 = new THREE.Vector3(), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), col = new THREE.Color();
     const FWD = new THREE.Vector3(1, 1, 1).normalize(), UP = new THREE.Vector3(0, 1, 0), ZERO = new THREE.Vector3();
@@ -171,6 +171,7 @@ export default {
     /** The direction (in island space, upright in the picture) that points along (ax, ay) on screen: where an arm or a telescope aims. */
     const aim = (ax, ay) => { const al = Math.hypot(ax, ay) || 1; return iso(v, ax / al, ay / al, 0).normalize(); };
 
+    yield;
     /* ---------------------------------------------------------------- the ground */
     // the platform is an L: its front corner is a little dock with two steps down to the Krishna
     const slab = (w, d, x, z) => { const top = at(box(w - 0.3, FLOOR * 0.5, d - 0.3, '#241367', 0.3), x, FLOOR * 0.5, z); top.castShadow = false; return [at(box(w, FLOOR * 0.55, d, PAL.rani, 0.3), x, 0, z), top]; };
@@ -178,6 +179,7 @@ export default {
     const step = (h, x) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.36, h, 1.8).translate(0, h / 2, 0), mat('#8f6cf0')); m.castShadow = true; m.receiveShadow = true; return at(m, x, 0, 6.5); };
     g.add(ch.pop(group(step(0.4, NX + 0.16), step(0.2, NX + 0.5)), 0.03, { dur: 0.08 }));
 
+    yield;
     /* ---------------------------------------------------------------- the two lamps, side by side at the front corner by the river */
     // (the pair stands across the island's diagonal, so on screen the two are level; the corner itself is left to the boat, which docks there as the island builds)
     const LX = 5.72, LZ = 3.85, LD = 0.7, LY = FLOOR + 0.46;
@@ -192,6 +194,7 @@ export default {
     }
     pool.position.set(LX, FLOOR + 0.02, LZ); g.add(pool);
 
+    yield;
     /* ---------------------------------------------------------------- a chukkala muggu on the floor: a grid of dots, and two ribbons that loop round them */
     const MX = 2.7, MZ2 = 0.5, MS = 0.7;                                        // centre and the spacing of the dots
     g.add(ch.pop(at(disc(MS * 3.9, '#301c88', 0), MX, FLOOR + 0.012, MZ2), 0.18, { dur: 0.1 }));
@@ -205,6 +208,7 @@ export default {
     const dotMesh = instanced(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }), dots.length);
     g.add(dotMesh);
 
+    yield;
     /* ---------------------------------------------------------------- the couple on a small dais: he points at the twin star, she looks up along his arm */
     const CX = -0.9, CZ = 3.4;
     g.add(ch.pop(at(group(cyl(1.5, 1.6, 0.14, '#5330c2', 40), at(torus(1.36, 0.06, metal(PAL.gold)), 0, 0.15, 0)), CX, FLOOR, CZ), 0.22, { dur: 0.1 }));
@@ -221,24 +225,27 @@ export default {
     const SX = -4.6, SZ = 4.2;
     g.add(ch.pop(at(scope, SX, FLOOR, SZ, 0, 1.1), 0.38, { dur: 0.1 }));
 
+    yield;
     /* ---------------------------------------------------------------- greenery: palms in the left corner, jasmine along the edges */
     const green = [at(tk.palm(4.0), -6.1, FLOOR, 5.5, 0.4), at(jasmine(1.25, r), -6.3, FLOOR, 0.5, 0.3), at(jasmine(1.0, r), -6.35, FLOOR, -1.3, 1.4), at(jasmine(1.1, r), 6.2, FLOOR, -1.5, 2.3), at(jasmine(0.85, r), 0.3, FLOOR, 6.75, 4.0)];
     ch.stagger(green, 0.38, 0.02, 'pop', { dur: 0.1 }); green.forEach((t) => g.add(t));
 
+    yield;
     /* ---------------------------------------------------------------- the monogram on its stepped plinth, along the back */
     const MZ = -4.9, MY = FLOOR + 0.5;
     const sign = (c) => window.__content?.label(c, true) ?? c;   // admin override (docs/ADMIN.md): the couple's initials
-    const tT = letter(sign('T'), 4.4, 1.3, PAL.cream, PAL.pink), aT = letter(sign('&'), 2.7, 0.95, PAL.blush, PAL.rani), sT = letter(sign('S'), 4.4, 1.3, PAL.cream, PAL.pink);
-    // an open lockup: every letter stands clear of its neighbours, and the T clear of the mast behind it. The gap after the T is
-    // measured from its bar; the thin stem below already leaves the ampersand air, so that gap is the smaller of the two
-    const X0 = -5.04, xT = X0 - tT.userData.ink[0], xA = xT + tT.userData.ink[1] + 0.5 - aT.userData.ink[0], xS = xA + aT.userData.ink[1] + 0.8 - sT.userData.ink[0], X1 = xS + sT.userData.ink[1];
+    const sT = letter(sign('S'), 4.4, 1.3, PAL.cream, PAL.pink), aT = letter(sign('&'), 2.7, 0.95, PAL.blush, PAL.rani), tT = letter(sign('T'), 4.4, 1.3, PAL.cream, PAL.pink);
+    // an open lockup: every letter stands clear of its neighbours, and the S clear of the mast behind it. The gap before the T is
+    // measured to its bar, high above the ampersand; the thin stem below already leaves the ampersand air, so that gap is the smaller of the two
+    const X0 = -5.04, xS = X0 - sT.userData.ink[0], xA = xS + sT.userData.ink[1] + 1.05 - aT.userData.ink[0], xT = xA + aT.userData.ink[1] + 0.12 - tT.userData.ink[0], X1 = xT + tT.userData.ink[1];
     const PCX = (X0 + X1) / 2, PW = X1 - X0 + 0.8;
     g.add(ch.pop(at(box(PW + 0.8, 0.24, 3.3, '#4a2cb0', 0.1), PCX, FLOOR, MZ + 0.35), 0.45, { dur: 0.09 }));
     g.add(ch.rise(at(box(PW, 0.5, 2.3, '#6d48e6', 0.12), PCX, FLOOR, MZ), 0.47, { dur: 0.09 }));
-    [[tT, xT, MZ, 0.55], [aT, xA, MZ + 0.6, 0.63], [sT, xS, MZ, 0.71]].forEach(([t, x, z, when]) => g.add(ch.drop(at(group(t), x, MY, z), when, { from: 8, dur: 0.15 })));
+    [[sT, xS, MZ, 0.55], [aT, xA, MZ + 0.6, 0.63], [tT, xT, MZ, 0.71]].forEach(([t, x, z, when]) => g.add(ch.drop(at(group(t), x, MY, z), when, { from: 8, dur: 0.15 })));
     // garlands along the plinth
     const gars = [0, 1, 2].map((i) => { const x0 = PCX - PW / 2 + 0.3 + (i * (PW - 0.6)) / 3, x1 = x0 + (PW - 0.6) / 3; const gar = tk.garland(new THREE.Vector3(x0, MY - 0.03, MZ + 1.2), new THREE.Vector3(x1, MY - 0.03, MZ + 1.2), { n: 12, r: 0.12, sag: 0.42, colors: [PAL.marigold, PAL.turmeric, PAL.white], every: 4 }); g.add(ch.pop(gar, 0.76 + i * 0.012, { dur: 0.08 })); return gar; });
 
+    yield;
     /* ---------------------------------------------------------------- masts and strings of bulbs: a diamond of light from the back mast down to the lamps */
     const APEX = [-6.85, 7.0, -5.2], LEFT = [-6.85, 5.7, 6.85], RIGHT = [6.85, 5.7, -6.85], POSTL = [2.3, 2.1, 6.95], POSTR = [6.95, 2.1, 1.7];
     const mast = (p, when, rad = 0.085) => g.add(ch.rise(at(group(cyl(0.3, 0.36, 0.22, metal(PAL.gold), 18), at(cyl(rad * 0.8, rad, p[1] - FLOOR - 0.2, metal(PAL.gold), 10), 0, 0.2, 0)), p[0], FLOOR, p[2]), when, { dur: 0.09 }));
@@ -272,6 +279,7 @@ export default {
     const wire = new THREE.Mesh(mergeGeometries(wires), wireMat); wire.frustumCulled = false; g.add(wire);
     const fill = new THREE.PointLight('#ffc27a', 0, 17, 1.4); fill.position.set(PCX - 1.4, 5.6, -1.0); g.add(fill);
 
+    yield;
     /* ---------------------------------------------------------------- the sky: sparkles that hang from the top edge of the frame, drawn behind everything */
     const N = quality.count(330, 130);
     const skyMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
@@ -295,12 +303,14 @@ export default {
     const rays = instanced(sparkleGeometry(0.05, 1), topMat, 4); rays.renderOrder = 901; g.add(rays);
     const halo = new THREE.Mesh(glowGeometry('#ffcf8a', true), glowMaterial({ depthTest: false })); halo.renderOrder = 900; halo.frustumCulled = false; g.add(halo);
 
+    yield;
     /* ---------------------------------------------------------------- the two sparks and their trails */
     const TRAIL = 13;
     const sparks = instanced(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), 2 * (TRAIL + 1)); g.add(sparks);
     const flame = lampAt.map(([x, z]) => { const y = LY + 2.0 * 0.78; return [(x - z) / S2, KY * y - KXZ * (x + z), x + z]; });
     const F0X = (flame[0][0] + flame[1][0]) / 2, F0Y = (flame[0][1] + flame[1][1]) / 2;
 
+    yield;
     /* ---------------------------------------------------------------- the celebration: sky lanterns, lamps on the river, confetti */
     // [sx, sy, depth, size] round the island, always clear of the copy and of the twin star: one arrangement for each shape of screen
     const LAN_WIDE = [[-12.6, 6.4, -3, 1.2], [12.4, 6.6, -6, 1.15], [-16.6, 9.0, -9, 0.95], [15.6, 2.6, 1, 1.05], [-14.6, 2.0, 3, 1.1], [-13.4, 15.6, -14, 0.85], [12.2, -3.6, 2, 0.9], [-19.6, 4.6, 2, 0.95], [19.0, 7.6, -4, 1.0], [-19.4, 14.2, -12, 0.8]];
@@ -319,6 +329,7 @@ export default {
     const confetti = tk.shower({ count: quality.count(120, 50), size: [16, 9, 16], colors: [PAL.cream, PAL.pink, PAL.gold, PAL.lilac], shape: 'square', scale: 0.8, seed: 21 });
     at(confetti, 0, FLOOR + 0.3, 0); g.add(confetti);
 
+    yield;
     /* ---------------------------------------------------------------- the Krishna after dark: an indigo skin laid over the world's river while the camera is here */
     // (its shape is taken from the world's own curve the first time the island is on stage; it steps aside if the world ever paints its river for the night itself)
     const skinU = { uTime: { value: 0 }, uLen: { value: 1 }, uAlpha: { value: 0 }, uA: { value: new THREE.Color(NIGHT.a) }, uB: { value: new THREE.Color(NIGHT.b) }, uFoam: { value: new THREE.Color(NIGHT.foam) }, uKerb: { value: new THREE.Color(NIGHT.kerb).multiplyScalar(0.8) }, uFoamMix: { value: NIGHT.foamMix } };
@@ -375,6 +386,7 @@ export default {
       skin.geometry.dispose(); skin.geometry = geo; skinLaid = true;
     }
 
+    yield;
     /* ---------------------------------------------------------------- the two timelines: assembly A and the show W, both 0..1 */
     let A = 0, W = 0, fresh = true, slope = 0, cand = 0, u0 = NaN, d0 = NaN;
 
@@ -390,18 +402,19 @@ export default {
         const reveal = typeof frame.reveal === 'number' ? frame.reveal : d >= 0.12 ? 1 : slope > 0 ? 1 - (0.12 - d) / slope : NaN;
         const solo = Math.abs((frame.s ?? 5 + d) - 5 - d) > 0.5;                 // the isolated dev viewer: nothing covers the island there
         const locked = !!(frame.quality && frame.quality.locked);
-        // assembly: as the section slides up into view.  show: across the pinned scroll.
-        // Both follow the scroll but never faster than their own tempo and never backwards; once the page rests on the island the show
-        // also carries on by itself, slowly, so nobody misses the ending. They start over only after the island has been out of sight.
-        const tA = solo ? clamp((d + 0.05) / 0.1) : reveal === reveal ? clamp((reveal - 0.2) / 0.75) : clamp((d - 0.1) / 0.019);
+        // assembly: whole before Getting there lifts off it, so it never builds itself in view (and nothing of it stands beside the
+        // reception, where d is negative).  show: across the pinned scroll.
+        // The show follows the scroll but never faster than their own tempo and never backwards; once the page rests on the island the show
+        // also carries on by itself, slowly, so nobody misses the ending. It starts over only after the island has been out of sight.
+        const tA = solo ? clamp((d + 0.05) / 0.1) : d >= 0 ? 1 : 0;
         const tW = clamp((d - 0.12) / 0.88 / 0.8);
         if (frame.reduced) { A = 1; W = 1; }
         else if (solo && locked) { A = tA; W = tW; }
-        else if (!solo && (reveal === reveal ? reveal < -0.3 : d < 0.045)) { A = 0; W = 0; fresh = true; }
+        else if (!solo && (reveal === reveal ? reveal < -0.3 : d < 0.045)) { A = tA; W = 0; fresh = true; }
         else {
           if ((fresh && d >= 0.125) || dt < 0.002 || locked) { A = Math.max(A, tA); W = Math.max(W, tW); }     // arrived by a jump, motion paused, or a locked dev capture: show exactly this scroll position
           else {
-            A = Math.max(A, Math.min(tA, A + dt * 0.45));
+            A = tA;
             if (A >= 1) W = tW > W ? Math.min(tW, W + dt * 0.25) : d >= 0.119 ? Math.min(1, W + dt * 0.07) : W;
           }
           fresh = false;
@@ -565,8 +578,8 @@ export default {
         const bow = clamp((W - 0.59) / 0.1);                                     // (the ampersand only ever sways: turned edge-on it would stop reading as "&")
         aT.position.y = 0.16 + Math.sin(time * 1.4) * 0.1 + Math.sin(Math.PI * bow) * 0.6;
         aT.rotation.y = Math.sin(time * 0.7) * 0.16 + Math.sin(TAU * bow) * 0.4;
-        tT.position.y = Math.sin(Math.PI * clamp((W - 0.56) / 0.1)) * 0.6;
-        sT.position.y = Math.sin(Math.PI * clamp((W - 0.62) / 0.1)) * 0.6;
+        sT.position.y = Math.sin(Math.PI * clamp((W - 0.56) / 0.1)) * 0.6;
+        tT.position.y = Math.sin(Math.PI * clamp((W - 0.62) / 0.1)) * 0.6;
         for (let i = 0; i < gars.length; i++) gars[i].userData.sway(time, 0.05);
       },
     };

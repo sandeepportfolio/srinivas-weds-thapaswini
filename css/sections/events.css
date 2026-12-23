@@ -1,7 +1,7 @@
 /* ==========================================================================
    The four event stops (#sangeet, #haldi, #wedding, #reception): the type beside each island.
 
-   One compact component in four themes: a tilted date sticker with a rolling numeral, a "day n of 3"
+   One compact component in four themes: a tilted date sticker, a "day n of 3"
    chip with three little isometric tiles, a giant extruded title, one mood line, one chunky tile
    (where and when) and the calendar button. Saturday and Sunday hold several
    events: their tile carries the day's running order (.event__plan), and every event in it is its own
@@ -9,7 +9,7 @@
    captions in the same place, with the Telugu name on a turmeric plaque as the star.
 
    Modes
-   - staged  (.event.is-staged, set by js/ui/events.js): pinned over the 3D world; pieces pop in and out.
+   - staged  (.event.is-staged, set by js/ui/events.js): pinned over the 3D world; the copy comes and goes with its pin.
    - flow    (no WebGL, or no scripting): each stop is a painted full-height panel in normal flow with a
              small CSS island carrying the date, and the four rituals are listed under the wedding intro.
    Layout
@@ -52,9 +52,9 @@
 /* The pin fills the LARGEST screen (css/base.css); its padding keeps the copy inside the smallest one, clear of the browser's
    bars. The wash is measured from that smallest view, stays at full strength below the words and runs on past the pin's
    foot: whatever the bars do, the 3D ground never shows under them. */
-.event { --run: 40vh; }
+.event { --run: 20vh; }
 .event__pin { overflow-x: clip; overflow-y: visible; }
-.event:not(.is-staged) { overflow: clip; }      /* where the wash never fades (reduced motion) it stops with its own section */
+.event:not(.is-staged) { overflow: clip; }      /* reduced motion: the wash stops with its own section */
 /* a soft directional scrim in the ground colour, on the copy's side only */
 .event__pin::before {
   content: ''; position: absolute; inset: 0 0 auto; height: calc(100% + var(--run)); pointer-events: none;
@@ -63,10 +63,8 @@
   /* faded toward its top, and at its far end below the screen, so no hard edge shows while the pin slides in or out */
   -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0) 0, #000 15vh, #000 calc(100% - 20vh), rgba(0, 0, 0, 0) 100%);
   mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0) 0, #000 15vh, #000 calc(100% - 20vh), rgba(0, 0, 0, 0) 100%);
-  transition: opacity 0.55s var(--ease-out);
 }
 .event[data-subject='left'] .event__pin::before { transform: scaleX(-1); }
-.event.is-staged:not(.is-on) .event__pin::before { opacity: 0; transition-duration: 0.35s; }
 .event__copy, .rituals { position: relative; z-index: 1; grid-area: 1 / 1; width: min(var(--col) - var(--edge), 40rem); }
 .event__copy { container: ecopy / inline-size; perspective: 56rem; }   /* depth for the tiles when they tip up */
 .event.is-staged .event__copy:not(.is-live) :is(.event__cal, .event__map) { pointer-events: none; }
@@ -84,7 +82,7 @@
 }
 .event__roll { display: inline-block; height: 1.2em; line-height: 1.2; vertical-align: top; overflow: hidden; font-weight: inherit; }
 /* an inline box whose figures are drawn, not written: copying the date gives "Fri 12 Feb 2027", with no strip and no line break in it */
-.event__roll-strip { display: inline-flex; flex-direction: column; vertical-align: top; will-change: transform; -webkit-user-select: none; user-select: none; }
+.event__roll-strip { display: inline-flex; flex-direction: column; vertical-align: top; transition: transform 0.3s var(--ease-out); -webkit-user-select: none; user-select: none; }
 .event__roll-strip > span { display: block; height: 1.2em; }
 .event__roll-strip > span::before { content: attr(data-v); }
 .event__day {
@@ -239,7 +237,11 @@
 .rituals__meta { grid-area: 1 / 1; align-self: start; position: relative; z-index: 1; -webkit-user-select: none; user-select: none; }
 .rituals.has-chip .ritual .ritual__meta { opacity: 0; }
 .rituals__tags { display: grid; }
-.rituals__tags > .ritual__tag { grid-area: 1 / 1; justify-self: start; transform-origin: 0 50%; }
+.rituals__tags > .ritual__tag { grid-area: 1 / 1; justify-self: start; transform-origin: 0 50%; opacity: 0; transform: scale(0.8); transition: opacity 0.12s linear, transform 0.35s var(--ease-spring); }
+.rituals__tags > .ritual__tag.is-now { opacity: 1; transform: none; }
+.rituals__meta.is-still * { transition: none !important; }   /* it is out of sight: it takes its new numeral and tag at once */
+/* while a stop is on or beside the screen, the few pieces that drift are layers of their own, so moving them repaints nothing */
+.event.is-staged.is-on :is(.event__meta, .event__title, .event__mood, .event__cards) { will-change: transform; }
 .ritual__step {
   display: inline-flex; align-items: center; gap: 0.7rem; white-space: nowrap;
   min-height: 2.5rem; padding: 0.4rem 0.95rem 0.4rem 1.05rem; border-radius: var(--radius-pill);
@@ -291,10 +293,10 @@
   html.anim:not(.reduced) .event.is-on .event__tiles > i.is-now { animation: event-hop 3.2s var(--ease-in-out) infinite; }
   html.anim:not(.reduced) .event.is-on .ritual.is-live .ritual__te { animation: event-plaque 5.6s var(--ease-in-out) infinite alternate; }
 }
-/* relative to the resting tilt, which GSAP has folded into each piece's transform by then */
-@keyframes event-wiggle { from { rotate: 0deg; } to { rotate: 2.1deg; } }
+/* from each piece's resting tilt */
+@keyframes event-wiggle { from { rotate: -2.5deg; } to { rotate: -0.4deg; } }
 @keyframes event-hop { 0%, 62%, 100% { translate: 0 0; } 74% { translate: 0 -0.3rem; } 86% { translate: 0 0.06rem; } }
-@keyframes event-plaque { from { rotate: 0deg; } to { rotate: 1.2deg; } }
+@keyframes event-plaque { from { rotate: -2deg; } to { rotate: -0.8deg; } }
 
 /* ==========================================================================
    Landscape screens squarer than 3:2 (tablets on their side): the island reaches further across,
@@ -358,7 +360,7 @@
   .event__pin, .event[data-subject='left'] .event__pin { align-items: end; justify-items: stretch; padding-top: calc(var(--safe-top) + var(--nav-h)); padding-bottom: calc(var(--spare) + max(0.9rem, var(--safe-bottom))); }
   .event__pin::before, .event[data-subject='left'] .event__pin::before {
     transform: none; -webkit-mask-image: none; mask-image: none;
-    background: linear-gradient(180deg, rgba(var(--scrim), 0) calc(var(--view) * 0.4), rgba(var(--scrim), 0.28) calc(var(--view) * 0.49), rgba(var(--scrim), 0.72) calc(var(--view) * 0.59), rgba(var(--scrim), 0.94) calc(var(--view) * 0.7), rgba(var(--scrim), 0.97) calc(var(--view) * 1.0));
+    background: linear-gradient(180deg, rgba(var(--scrim), 0) calc(var(--view) * 0.4), rgba(var(--scrim), 0.28) calc(var(--view) * 0.49), rgba(var(--scrim), 0.72) calc(var(--view) * 0.59), rgba(var(--scrim), 0.94) calc(var(--view) * 0.7), rgba(var(--scrim), 0.97) calc(var(--view) * 1.0), rgba(var(--scrim), 0.97) calc(100% - var(--run)), rgba(var(--scrim), 0) 100%);
   }
   .event__copy, .rituals { width: 100%; }
 
@@ -377,7 +379,7 @@
   .event:is(.event--haldi, .event--wedding) .event__cards { margin-top: 0; }
   .event__card dd.event__span .event__long { display: none; }
   .event__card dd.event__span::first-letter { text-transform: uppercase; }
-  .event__pin::before, .event[data-subject='left'] .event__pin::before { background: linear-gradient(180deg, rgba(var(--scrim), 0) calc(var(--view) * 0.52), rgba(var(--scrim), 0.26) calc(var(--view) * 0.6), rgba(var(--scrim), 0.7) calc(var(--view) * 0.69), rgba(var(--scrim), 0.94) calc(var(--view) * 0.78), rgba(var(--scrim), 0.97) calc(var(--view) * 1.0)); }
+  .event__pin::before, .event[data-subject='left'] .event__pin::before { background: linear-gradient(180deg, rgba(var(--scrim), 0) calc(var(--view) * 0.52), rgba(var(--scrim), 0.26) calc(var(--view) * 0.6), rgba(var(--scrim), 0.7) calc(var(--view) * 0.69), rgba(var(--scrim), 0.94) calc(var(--view) * 0.78), rgba(var(--scrim), 0.97) calc(var(--view) * 1.0), rgba(var(--scrim), 0.97) calc(100% - var(--run)), rgba(var(--scrim), 0) 100%); }
 }
 /* phones: one column; the button rides beside the date, the tile is tight */
 @media (max-aspect-ratio: 85/100) and (max-width: 599px) {

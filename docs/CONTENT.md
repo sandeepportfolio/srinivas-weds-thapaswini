@@ -18,20 +18,28 @@ details, no distances, no phone numbers, no dress rules from the family.
 | Groom's parents | Kotha Venkateswara Rao & Smt. Sudha Rani | కొత్త వెంకటేశ్వర రావు, శ్రీమతి సుధారాణి |
 | Bride's parents | Sri Kapalavai Radha Krishna & Smt. Asha Latha, of Vijayawada | శ్రీ కపలవాయి రాధాకృష్ణ, శ్రీమతి ఆశాలత |
 
-- **Order of the names (the owner, 23 December 2026: "reverse the names. It should be Thapaswini weds Srinivas."):
-  the bride comes first everywhere on the site.**
-  - The couple's title is **Thapaswini weds Srinivas**: the big opening headline, the closing signature, the browser
-    title and link preview, and the calendar entry titles ("<Event> · Thapaswini weds Srinivas").
-  - In running sentences: "Thapaswini and Srinivas", "Thapaswini Kapalavai and Srinivas Kotha".
-  - The monogram is **T&S** (navigation, menu, opening curtain, footer, the 3D letters on the closing island, the
+- **Order of the names. FINAL, the owner's latest word (23 December 2026, night): "I told you it's Srinivas Weds
+  Thapaswini."** The groom comes first everywhere on the site. (An earlier instruction the same day put the bride
+  first; it is withdrawn.)
+  - The couple's title is **Srinivas weds Thapaswini**: the big opening headline (keep the tilted pink "weds" tag
+    design), the closing signature, the browser title and link preview, and the calendar entry titles
+    ("<Event> · Srinivas weds Thapaswini").
+  - In running sentences: "Srinivas and Thapaswini", "Srinivas Kotha and Thapaswini Kapalavai".
+  - The monogram is **S&T** (navigation, menu, opening curtain, footer, the 3D letters on the closing island, the
     board on the reception island).
-  - Family names in that order too: Kapalavai · Kotha.
-  - Wherever the two are shown side by side (the invitation's couple panel, lists, labels), the bride's side comes
-    first, then the groom's.
-  - The formal lines in the invitation section keep the printed forms: "Chi.La.Sow. Thapaswini" and
-    "Chi. Sai Srinivas", in Telugu చి.ల.సౌ. తపస్విని and చి. సాయి శ్రీనివాస్.
-  - The old order ("Srinivas & Thapaswini", "Srinivas and Thapaswini", "S&T", "Kotha · Kapalavai") must not survive
-    anywhere a visitor, a screen reader, a search engine or a calendar can read it.
+  - Wherever the two are shown side by side (the invitation's couple panel, lists, labels), the groom's side comes
+    first, then the bride's. Each person keeps their own colour, printed formal name and parents.
+  - The formal lines in the invitation section keep the printed forms: "Chi. Sai Srinivas" and
+    "Chi.La.Sow. Thapaswini", in Telugu చి. సాయి శ్రీనివాస్ and చి.ల.సౌ. తపస్విని.
+  - The bride-first forms ("Thapaswini weds Srinivas", "Thapaswini and Srinivas", "T&S") must not survive anywhere a
+    visitor, a screen reader, a search engine or a calendar can read them.
+  - **No family names on the opening screen**: "delete the Kapilavai and Kota from the beginning of the website."
+    The line "Kapalavai · Kotha" under the headline is removed. The family names stay in the invitation section
+    (the sentence and the parents' names).
+- **Music**: "Add traditional Telugu wedding music, but make sure it can be toggled off." One instrumental track in
+  the traditional nadaswaram-and-thavil style (assets/music.mp3), played softly on a loop, with an always-visible
+  switch to turn it off and on; the choice is remembered. Browsers only allow sound after a tap, so it starts on the
+  guest's first tap or key press, never before.
 - Family names: Kotha (కొత్త), Kapalavai (కపలవాయి).
 - Blessing line, unchanged: శ్రీరస్తు · శుభమస్తు · అవిఘ్నమస్తు (Srirasthu, Subhamasthu, Avighnamasthu).
 - Only the two sets of parents are named on the site. Other relatives printed on the card are not.
@@ -102,7 +110,7 @@ with the location text above. The invitation gives start times only; use a two-h
 | Reception & Dinner | 20270214T180000/20270214T200000 |
 | Sumuhurtham (the wedding) | 20270215T020100/20270215T040100 |
 
-Titles: "<Event> · Thapaswini weds Srinivas". A stop with several events offers each one (a small list of links), not one
+Titles: "<Event> · Srinivas weds Thapaswini". A stop with several events offers each one (a small list of links), not one
 merged entry.
 
 ## Wording that changes everywhere

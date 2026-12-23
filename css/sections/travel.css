@@ -2,9 +2,9 @@
    #travel — Getting there (the cream page between the 3D reception and the closing)
 
    A pocket guide in the toy-box's own language. The heading is set as wide as the page, with the
-   river running under its last word, and straight below it the venue as one wide coral ticket. Beside the opening lines: two chunky weather tiles whose
-   numerals roll, and an isometric toy map of the city (inline SVG, drawn with the same blocks as
-   the 3D islands) that builds itself; a boat carries a lamp down its river as you scroll.
+   river running under its last word, and straight below it the venue as one wide coral ticket. Beside
+   the opening lines: two chunky weather tiles and an isometric toy map of the city (inline SVG, drawn with
+   the same blocks as the 3D islands); a boat carries a lamp down its river as you scroll.
    Then an ink marquee of the three codes, three "ways in" as tickets led by those codes, six
    numbered places, each with its own little toy. Every drawing is flat-shaded inline SVG projected from
    the same isometric grid as the world.
@@ -13,7 +13,7 @@
             from 900px the map beside the opening lines and places in threes ·
             from 1000px the top block squares up · from 1024px three tickets in a row · from 1200px
             the weather as a hero
-   Motion   js/ui/travel.js. Nothing here is hidden without it; the loops below are ambient only,
+   Motion   js/ui/travel.js. Nothing here is ever hidden; the loops below are ambient only,
             and each one rests while its own block is off screen (.tv-rest).
    ========================================================================== */
 
@@ -55,7 +55,7 @@
 }
 @supports (font-size: 1cqi) { .tv-title { font-size: 17.18cqi; } }
 .tv-title:focus { outline: none; }
-/* each line is the mask its letters rise through; the padding keeps the j and y whole and holds the river */
+/* each line is a mask; the padding keeps the j and y whole, holds the river, and leaves the words room to settle */
 .tv-title__l { display: block; white-space: nowrap; overflow: hidden; overflow: clip; padding: 0.12em 0.1em 0.3em 0.05em; margin: -0.12em -0.1em -0.3em -0.05em; }
 .tv-w { display: inline-block; }
 .tv-w--river { position: relative; }
@@ -69,7 +69,7 @@
   -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0) 0, #000 0.16em, #000 calc(100% - 0.16em), rgba(0, 0, 0, 0) 100%);
           mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0) 0, #000 0.16em, #000 calc(100% - 0.16em), rgba(0, 0, 0, 0) 100%);
 }
-.tv-wave svg { display: block; width: 4em; max-width: none; height: 0.24em; animation: tv-wave 1.7s linear infinite; will-change: transform; }
+.tv-wave svg { display: block; width: 4em; max-width: none; height: 0.24em; animation: tv-wave 1.7s linear infinite; }
 @keyframes tv-wave { to { transform: translate3d(-0.5em, 0, 0); } }
 
 /* ---------- the venue: the destination, a wide ticket with a tear-off end ---------- */
@@ -143,13 +143,7 @@
   .tv-temp__label { font-size: clamp(0.9375rem, 5cqi, 1.125rem); }
   .tv-temp__val { font-size: clamp(3.25rem, 22cqi, 7rem); }
 }
-/* the rolling numerals (built by the module) */
-.tv-roll { display: inline-flex; }
-.tv-roll__col { display: block; height: 0.92em; overflow: hidden; }
-.tv-roll__strip { position: relative; display: block; will-change: transform; }
-.tv-roll__strip span { display: block; height: 0.92em; line-height: 0.92; }
-.tv-roll__strip .tv-roll__spare { position: absolute; left: 0; bottom: 100%; }
-.tv-temp--day .tv-temp__art svg { animation: tv-spin 18s linear infinite; will-change: transform; }     /* the whole sun turns: the compositor's work */
+.tv-temp--day .tv-temp__art svg { animation: tv-spin 18s linear infinite; }     /* the whole sun turns: the compositor's work */
 .tv-star { transform-box: fill-box; transform-origin: 50% 50%; animation: tv-twinkle 1.9s var(--ease-in-out) infinite alternate; }
 .tv-star--b { animation-delay: -0.9s; }
 @keyframes tv-spin { to { transform: rotate(360deg); } }
@@ -192,9 +186,9 @@
 /* The map lives. Its three endless loops each move a drawing of their own, so the compositor carries them and
    nothing repaints: the river's dashes drift three floor units per loop (13.918% by 9.494% of the box), the boat
    bobs and the plane hovers (2.6 and 5 units of the 474 the box is tall). Only the flame flickers in place. */
-.tvm__flow { overflow: visible; will-change: transform; animation: tv-flow 3.6s linear infinite; }
-.tvm__boat-layer { will-change: transform; animation: tv-bob-layer 2.3s var(--ease-in-out) infinite alternate; }
-.tvm__plane-layer { will-change: transform; animation: tv-hover-layer 2.6s var(--ease-in-out) infinite alternate; }
+.tvm__flow { overflow: visible; animation: tv-flow 3.6s linear infinite; }
+.tvm__boat-layer { animation: tv-bob-layer 2.3s var(--ease-in-out) infinite alternate; }
+.tvm__plane-layer { animation: tv-hover-layer 2.6s var(--ease-in-out) infinite alternate; }
 @keyframes tv-bob-layer { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -0.549%, 0); } }
 @keyframes tv-hover-layer { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -1.055%, 0); } }
 
@@ -205,7 +199,7 @@
 /* ---------- the marquee: the three codes on an ink band, wider than the page ---------- */
 .tv-band { width: 112vw; margin: var(--tv-gap) 0 0 calc(50% - 56vw); overflow: hidden; background: var(--tv-ink); color: var(--tv-cream); rotate: -2deg; padding-block: clamp(0.65rem, 1.5vw, 1.15rem) clamp(0.75rem, 1.7vw, 1.3rem); }
 .tv-band__rail { width: max-content; }
-.tv-band__track { display: flex; width: max-content; animation: tv-marquee 44s linear infinite; will-change: transform; }
+.tv-band__track { display: flex; width: max-content; animation: tv-marquee 44s linear infinite; }
 .tv-band__group { display: flex; flex: none; align-items: center; }
 .tv-band b, .tv-band span { flex: none; font-family: var(--font-display); font-weight: 800; font-variation-settings: 'opsz' 96; font-size: clamp(2.3rem, 6.4vw, 5rem); line-height: 1; letter-spacing: -0.05em; white-space: nowrap; }
 /* the words between the codes: a chunky cream outline, loose enough that no two letters' outlines cross */
@@ -242,11 +236,11 @@
 .toy--set { position: relative; }
 .toy__base { display: block; width: 100%; height: auto; overflow: visible; }
 .toy__layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
-.toy__plane-layer { will-change: transform; animation: tv-hover-toy 2.6s var(--ease-in-out) infinite alternate; }
-.toy__pin-layer { will-change: transform; animation: tv-hover-toy 1.5s var(--ease-in-out) infinite alternate; }
-.toy__boat-layer { will-change: transform; animation: tv-bob-toy 2.3s var(--ease-in-out) infinite alternate; }
+.toy__plane-layer { animation: tv-hover-toy 2.6s var(--ease-in-out) infinite alternate; }
+.toy__pin-layer { animation: tv-hover-toy 1.5s var(--ease-in-out) infinite alternate; }
+.toy__boat-layer { animation: tv-bob-toy 2.3s var(--ease-in-out) infinite alternate; }
 .toy__orbit-tilt { position: absolute; inset: 0; transform: rotate(-16deg) scaleY(0.36); }
-.toy__orbit { will-change: transform; animation: tv-spin 6.5s linear infinite; }
+.toy__orbit { animation: tv-spin 6.5s linear infinite; }
 @keyframes tv-bob-toy { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -1.41%, 0); } }
 @keyframes tv-hover-toy { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -2.72%, 0); } }
 .way__toy .toy { animation: tv-float 3.4s var(--ease-in-out) infinite alternate; }
@@ -412,8 +406,9 @@
 }
 
 /* ---------- stillness ---------- */
-/* Each living block rests until it has been revealed and is on or near the screen: the module watches every one. */
-.travel .tv-rest, .travel .tv-rest *, .travel .tv-rest *::before, .travel .tv-rest *::after { animation-play-state: paused !important; }
+/* Each living block rests while it is away from the screen (js/ui/travel.js). Its loops are taken off, not paused: a paused
+   loop would keep its layer of graphics memory, and nobody sees it begin again. */
+.travel .tv-rest, .travel .tv-rest *, .travel .tv-rest *::before, .travel .tv-rest *::after { animation: none !important; }
 /* on phones and slower machines the smallest loops (which repaint a drawing every frame) are dropped; the flame stays lit */
 .travel.tv-lite .tv-flame, .travel.tv-lite .tv-star { animation: none; }
 html.reduced .travel *, html.reduced .travel *::before, html.reduced .travel *::after { animation: none !important; }

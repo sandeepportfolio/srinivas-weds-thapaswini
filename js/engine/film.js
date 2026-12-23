@@ -4,6 +4,8 @@ import { makeEnvironment } from '../lib/kit.js';
 import { createStage } from './stage.js';
 import { createOverlay } from './overlay.js';
 
+const GPU = 'gpu';   // what a building step yields when only the shader compiler can carry on (js/world/world.js)
+
 // how long each step of the first build took: performance.getEntriesByType('measure'), names 'st-…'
 const timed = (name, fn) => {
   const t0 = performance.now();
@@ -12,14 +14,15 @@ const timed = (name, fn) => {
 
 /**
  * modules: chapter modules in running order (see js/chapters/README.md for the contract).
+ * sliced: the caller builds the world in slices, with prepare() and complete(); without it, it is built where it stands.
  */
-export function createFilm({ canvas, quality, modules }) {
+export function createFilm({ canvas, quality, modules, sliced = false }) {
   const stage = timed('stage', () => createStage({ canvas, quality }));
   const env = timed('env', () => makeEnvironment(stage.renderer));
   const overlay = createOverlay({ quality });
   stage.setOverlay(overlay);
   stage.warmPasses(); // the GPU compiles the bloom chain while the first chapter is being built below
-  const ctx = { THREE, renderer: stage.renderer, quality, env, size: stage.size };
+  const ctx = { THREE, renderer: stage.renderer, quality, env, size: stage.size, sliced };
 
   const instances = new Array(modules.length).fill(null);
   const warmed = new WeakSet(); // scenes whose programs have been requested (the six stops share one world)
@@ -43,14 +46,54 @@ export function createFilm({ canvas, quality, modules }) {
     return instances[i];
   }
 
-  /**
-   * Build chapter i and ask the GPU for its shaders. The promise resolves when a frame can be drawn without
-   * waiting for the compiler (at once in browsers that cannot say: the first frame then waits, as before).
-   */
-  function prepare(i = 0) {
-    ensure(i);
-    return stage.ready();
+  /* ---- work in slices: the page stays alive while the world is put together ---- */
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const channel = new MessageChannel(), waiting = [];
+  channel.port1.onmessage = () => { const f = waiting.shift(); if (f) f(); };
+  /** Gives the thread back, and carries on as soon as the browser has seen to frames and touches. */
+  const breathe = () => new Promise((r) => { waiting.push(r); channel.port2.postMessage(0); });
+  /** Works through a generator, at most about pace().budget ms at a time; pace().hold: ms to stay away altogether;
+   *  gentle: leave a gap between slices, unless brisk. */
+  async function run(steps, pace) {
+    for (;;) {
+      const { budget, hold, gentle, brisk } = pace();
+      if (gone) return false;
+      if (hold) { await sleep(hold); continue; }
+      const t0 = performance.now();
+      let step;
+      do step = steps.next(); while (!step.done && step.value !== GPU && performance.now() - t0 < budget);
+      spent += performance.now() - t0;
+      if (step.done) return true;
+      await (step.value === GPU ? sleep(8) : gentle && !brisk ? sleep(8) : breathe());
+    }
   }
+  let gone = false, spent = 0;
+  const BRISK = { budget: 14, hold: 0 };
+
+  /**
+   * Build the opening view of chapter i and ask the GPU for its shaders. Resolves when a frame can be drawn without
+   * waiting for the compiler (at once in browsers that cannot say: the first frame then waits, as before).
+   * onBuilt: called when the building is done and only the compiler is still busy, so other work can use the wait.
+   */
+  async function prepare(i = 0, onBuilt = null) {
+    const inst = ensure(i);
+    if (sliced && inst.world) await run(inst.world.opening(), () => BRISK);
+    spent = 0;
+    const ready = stage.ready();
+    if (onBuilt) onBuilt();
+    return ready;
+  }
+  /**
+   * Everything else: every island built, compiled and drawn once out of sight. Resolves true when nothing is left that a
+   * scroll could trip over. pace() is asked before every slice.
+   */
+  async function complete(pace = () => BRISK) {
+    modules.forEach((m, i) => ensure(i));
+    const world = instances.map((x) => x.world).find(Boolean);
+    return world ? run(world.rest(), () => { const p = pace(); world.gentle = !!p.gentle; return p; }) : true;
+  }
+  /** An island is missing that should be on screen (a very slow device). */
+  const wanted = () => { const x = instances.find((y) => y && y.world); return !!(x && x.world.wanted); };
 
   const frame = {
     time: 0, dt: 0.016, progress: 0, hold: 0,
@@ -93,19 +136,6 @@ export function createFilm({ canvas, quality, modules }) {
     stage.render(frame, ms);
   }
 
-  /** Build the remaining chapters one at a time while the main thread is idle. */
-  function prebuild(onDone) {
-    let i = 0;
-    const idle = window.requestIdleCallback ? (fn) => window.requestIdleCallback(fn, { timeout: 1200 }) : (fn) => setTimeout(fn, 250);
-    const step = () => {
-      while (i < modules.length && instances[i]) i++;
-      if (i >= modules.length) { if (onDone) onDone(); return; }
-      ensure(i);
-      idle(step);
-    };
-    idle(step);
-  }
-
   function brokenChapter() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#14060c');
@@ -119,10 +149,13 @@ export function createFilm({ canvas, quality, modules }) {
   }
 
   return {
-    stage, overlay, ctx, modules, render, ensure, prepare, prebuild, setSubject,
+    stage, overlay, ctx, modules, render, ensure, prepare, complete, wanted, setSubject,
     setOverlayEnabled(on) { overlayOn = on; stage.setOverlay(on ? overlay : null); },
     get overlayEnabled() { return overlayOn; },
     resize(w, h) { stage.resize(w, h); },
-    dispose() { instances.forEach((i) => i && i.dispose && i.dispose()); stage.dispose(); },
+    /** ms of work done by complete() so far */
+    get spent() { return spent; },
+    stop() { gone = true; },                 // the context is lost: no more building
+    dispose() { gone = true; instances.forEach((i) => i && i.dispose && i.dispose()); stage.dispose(); },
   };
 }

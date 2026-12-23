@@ -63,11 +63,10 @@ const PAN = [0, 0, 0], NOFRAME = { width: 0, height: 0, aspect: 1.6, portrait: f
 
 /**
  * How much of the assembly has played (0..1) at journey coordinate d (stops from the camera).
- * The cream page above lifts off the canvas between d ≈ 0.064 and 0.12, where the section pins. Platform, floor, arc, numerals,
- * mirror ball and band build while the island is being uncovered (on phones it sits at the top of the screen, so it is uncovered
- * later); dancers, spotlights, family, lights and bunting burst in during the first few svh after the pin.
+ * All of it plays under the invitation, which lifts off the canvas between d ≈ 0.064 and 0.12: the island is whole before any
+ * of it can be seen. (While the hero is on screen d is negative, and nothing of this island stands in its corner.)
  */
-const seenAt = (d, portrait) => { const d0 = portrait ? 0.09 : 0.068; return d < 0.12 ? 0.7 * clamp((d - d0) / (0.12 - d0)) : 0.7 + 0.3 * clamp((d - 0.12) / 0.055); };
+const seenAt = (d) => clamp(d / 0.05);
 
 /* ------------------------------------------------------------------ helpers */
 let _vc = null, _vg = null;
@@ -270,7 +269,7 @@ export default {
     return PAN;
   },
 
-  build(ctx) {
+  *build(ctx) {
     const q = ctx.quality;
     const g = new THREE.Group(); const ch = new Choreo();
     const m4 = new THREE.Matrix4(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), s1 = new THREE.Vector3(), c1 = new THREE.Color(), c2 = new THREE.Color();
@@ -281,14 +280,17 @@ export default {
     // dancers one by one · spotlights · family · string lights and bunting as the last flourish.
     g.add(ch.pop(tk.platform({ w: 15, d: 15, h: Y0, top: '#3a1c7a', side: PAL.pink, r: 0.5 }), 0, { dur: 0.2 }));
 
+    yield;
     /* ---------------- the stage and the date: "12" as a marquee sign ---------------- */
     const stage = at(bake(group(box(SW, 0.17, 3.7, PAL.rani, 0.08), at(box(SW - 0.5, 0.17, 3.2, PAL.violet, 0.08), 0, 0.17, 0), at(slab(2.7, 0.07, 2.2, DEEP_TEAL), BX - SX, 0.34, 0.05), at(slab(2.3, 0.09, 1.8, PAL.cream), BX - SX, 0.34, 0.05), at(slab(2.0, 0.11, 1.5, DEEP_TEAL), BX - SX, 0.34, 0.05))), SX, Y0, NZ);
     g.add(ch.slide(stage, 0.05, { from: [0, 0, -5], dur: 0.18 }));
 
+    yield;
     const num = at(tk.text3d('12', { size: SIZE, depth: DEPTH, color: PAL.cream, side: PAL.pink }), NX, NY, NZ);
     const digits = num.userData.chars;
     ch.stagger(digits, 0.4, 0.07, 'drop', { from: 8 / K, dur: 0.22 });   // (the digits live in font units: 8 world units up)
     g.add(num);
+    yield;
     const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true });
     const bulbGeo = pearl(0.125 / K);
     const marquee = []; let bulbTotal = 0;
@@ -308,6 +310,7 @@ export default {
     const NFOOT = 12, foot = new THREE.InstancedMesh(pearl(0.11), bulbMat, NFOOT);
     for (let i = 0; i < NFOOT; i++) { m4.makeTranslation((i / (NFOOT - 1) - 0.5) * (SW - 1.1), 0, 0); foot.setMatrixAt(i, m4); }
     foot.frustumCulled = false; g.add(ch.pop(at(foot, SX, Y0 + 0.19, NZ + 1.72), 0.58, { dur: 0.14 }));
+    yield;
     // light spilling onto the platform: pink around the dance floor, warm in front of the stage (two additive washes)
     const spill = (fn, color) => {
       const geo = new THREE.PlaneGeometry(14.3, 14.3, 20, 20).rotateX(-Math.PI / 2), pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
@@ -319,6 +322,7 @@ export default {
     const floorSpill = spill((x, z) => Math.exp(-Math.max(0, Math.hypot(x - FX, z - FZ) - FR) * 0.75), '#ff3f9e');
     const stageSpill = spill((x, z) => (z < NZ + 1.7 ? 0 : Math.exp(-(z - NZ - 1.7) * 0.8) * sstep(NX - 5.6, NX - 2.6, x) * (1 - sstep(NX + 3.2, NX + 5.2, x))), '#ffb054');
 
+    yield;
     /* ---------------- the dance floor: three rings of lit tiles around a medallion ---------------- */
     const floor = at(new THREE.Group(), FX, Y0, FZ);
     g.add(floor);
@@ -350,6 +354,7 @@ export default {
     const catcher = at(part(new THREE.CircleGeometry(FR + 0.06, 48).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: new THREE.Color('#1a063c'), opacity: 0.58 })), 0, 0.262, 0);
     catcher.receiveShadow = true; catcher.renderOrder = 1; floor.add(catcher);
 
+    yield;
     /* ---------------- the arc and the mirror ball ---------------- */
     const ARC_SEG = 44, ARC_RAD = 10;
     const arcPts = []; for (let i = 0; i <= 26; i++) arcPts.push(arcPoint(i / 26, new THREE.Vector3()));
@@ -407,6 +412,7 @@ export default {
     const sparks = new THREE.InstancedMesh(glints.geometry, glowMat('#fff1c9', 2.2), SPARK.length); sparks.frustumCulled = false; g.add(sparks);
     const roll = new THREE.Quaternion(), VIEW = new THREE.Vector3(1, 1, 1).normalize();
 
+    yield;
     /* ---------------- spotlights on the arc ---------------- */
     // A beam is only a hint of haze under its can, gone by the height of the dancers' heads; the pool on the floor is the statement.
     const beamGeo = new THREE.CylinderGeometry(0.06, 0.62, 1, 24, 4, true).translate(0, -0.5, 0);
@@ -426,9 +432,11 @@ export default {
       return { pos, obj, beam, pool, k, aim0 };
     });
 
+    yield;
     /* ---------------- speakers ---------------- */
     const speakers = [[-6.25, 5.3, Math.PI / 2 - 0.35], [6.45, 0.3, -0.3]].map(([x, z, ry], i) => { const sp = speaker(); g.add(ch.pop(at(sp.holder, x, Y0, z, ry), 0.3 + i * 0.04, { dur: 0.18 })); return sp; });
 
+    yield;
     /* ---------------- the band: nadaswaram and dolu ---------------- */
     const piper = doll({ kind: 'man', body: PAL.cream, accent: PAL.turmeric, sash: PAL.rani, h: 1.75, arms: [[0.35, -0.45, 0.82], [0.35, -0.45, 0.82]], extra(gg, h, bh) {
       const dir = new THREE.Vector3(0, -0.52, 0.85).normalize(), mouth = new THREE.Vector3(0, bh + 0.11 * h, 0.15 * h);
@@ -445,6 +453,7 @@ export default {
     const noteGeo = mergeGeometries([new THREE.SphereGeometry(0.13, 10, 8).scale(1.15, 0.8, 0.8).rotateZ(0.4), new THREE.BoxGeometry(0.055, 0.46, 0.055).translate(0.12, 0.25, 0), new THREE.BoxGeometry(0.22, 0.1, 0.055).translate(0.21, 0.44, 0).rotateZ(-0.12)]);
     const NN = 4, notes = new THREE.InstancedMesh(noteGeo, glowMat(PAL.cream, 1.25), NN); notes.frustumCulled = false; g.add(notes);
 
+    yield;
     /* ---------------- dancers: a ring that circles, hops and twists on the beat ---------------- */
     const cast = [
       ['woman', PAL.rani, PAL.turmeric, [[0.55, 0.85, 0.1], [0.55, 0.85, 0.1]]], ['man', '#12b5a6', PAL.cream, [[0.9, 0.45, 0.2], [0.35, 0.95, 0.1]]],
@@ -459,6 +468,7 @@ export default {
       return { mesh, base: (i / cast.length) * TAU };
     });
 
+    yield;
     /* ---------------- poles, string lights and bunting along the back-left edge ---------------- */
     // The far pole stands on the island's top corner: from the camera that is the one clear gap between the arc's tip and the band.
     const PL = new THREE.Vector3(-6.95, Y0 + 5.0, 6.95), PK = new THREE.Vector3(-7.05, Y0 + 5.6, -6.85);
@@ -470,6 +480,7 @@ export default {
     const flags = strung((a, b) => bunting(a, b, 8, 0.75, [PAL.turmeric, PAL.cream, TEAL, PAL.pink]), PK, new THREE.Vector3(NX - 2.52, NY + SIZE + 0.2, NZ));
     g.add(ch.pop(flags, 0.88, { dur: 0.12 }));
 
+    yield;
     /* ---------------- cushions and the family watching ---------------- */
     const cushion = (c, x, z, ry, s = 1) => at(soft(0.95 * s, 0.3, 0.95 * s, c, 0.14), x, 0, z, ry);
     const bolster = (c, x, z, ry) => { const b = part(new THREE.CapsuleGeometry(0.24, 0.8, 4, 12).rotateZ(Math.PI / 2), mat(c)); return at(b, x, 0.24, z, ry); };
@@ -485,23 +496,24 @@ export default {
       ['woman', PAL.pink, PAL.turmeric, 1.05, 4.75, Y0, 6.35, 0.3, cheer],
     ].map(([kind, body, accent, h, x, y, z, ry, arms], i) => { const mesh = doll({ kind, body, accent, h, arms }); g.add(ch.pop(at(group(mesh), x, y, z, ry), 0.82 + i * 0.03, { dur: 0.12 })); return mesh; });
 
+    yield;
     /* ---------------- confetti: only for the finale, in two colours so that it never reads as the mirror ball's light ---------------- */
     const confetti = at(tk.shower({ count: q.count(80, 30), size: [9.5, 6, 9.5], colors: [PAL.pink, PAL.turmeric], shape: 'square', scale: 0.9, seed: 12 }), FX, YF, FZ);
     confetti.visible = false; g.add(confetti);
 
     let lastSeen = -1;
     return {
-      group: g, choreo: null,   // the world's own assembly clock runs before this island can be seen; update() plays the choreography instead
+      group: g, choreo: null,   // update() plays the choreography on this island's own clock (seenAt)
       update({ u, d, time, frame }) {
         const fr = frame || NOFRAME;
         const fit = aim(fr.width, fr.height);
         if (g.scale.x !== fit.k) g.scale.setScalar(fit.k);
         // reduced motion: no assembly, the island is simply there once the camera has set off toward it
-        const seen = fr.reduced ? (d > -0.14 ? 1 : 0) : seenAt(d, fr.portrait);
+        const seen = fr.reduced ? (d > -0.14 ? 1 : 0) : seenAt(d);
         ch.play(seen);
 
         const beat = time * BPS, bp = frac(beat), kick = Math.exp(-5 * bp);
-        // SCROLL BEATS. The section pins at u = 0.2 and the assembly finishes at u ≈ 0.29, so the stage waits until then.
+        // SCROLL BEATS. The section pins at u = 0.2, and the stage waits a moment after that.
         // Beat 1, the switch-on (u 0.30 → 0.58): string lights → floor → marquee → dancers → mirror ball → spotlights. Beat 2, the finale (u 0.72 → 0.90).
         const floorOn = clamp((u - 0.3) / 0.15), bulbsOn = clamp((u - 0.34) / 0.17);
         const party = sstep(0.32, 0.58, u), sparkle = sstep(0.38, 0.54, u), spots = sstep(0.42, 0.58, u), finale = sstep(0.72, 0.9, u);

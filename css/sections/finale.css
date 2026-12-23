@@ -1,13 +1,12 @@
 /* ==========================================================================
    #finale — the night island (Arundhati), and the footer that follows it.
 
-   Two beats of copy share the sky above the giant T & S, and the scroll is their playhead
-   (js/ui/finale.js):
+   Two beats of copy share the sky above the giant S & T (js/ui/finale.js):
      1. the star    the Telugu name on a turmeric plaque with a pair of sparkles, its romanised name, one line
      2. the goodbye "Until February" as big as the frame allows, the names, the date and place as pills,
                     and the closing actions as chunky buttons
    Modes
-   - staged   (.finale.is-staged, set by the script): both beats overlap in one place and pop in and out.
+   - staged   (.finale.is-staged, set by the script): both beats overlap in one place and change places half-way.
    - still    (reduced motion, the 3D frame is held): the beats follow each other down a taller section,
               each coming to rest above the island.
    - painted  (no WebGL, or no scripting): a painted night, both beats stacked in normal flow.
@@ -31,6 +30,7 @@
   --f-pad: var(--gutter);
   --f-fs: 1.0625rem;                 /* pills and buttons */
 }
+.finale, .foot { --foot-r: clamp(1.25rem, 4vw, 2.25rem); }      /* the footer's rounded tab, which always overlaps the night */
 
 /* ---------- the frame ---------- */
 .finale__pin { justify-items: center; align-items: start; text-align: center;
@@ -46,7 +46,15 @@
 
 .finale__toy { display: none; }
 
-/* staged: one place, two beats */
+/* staged: one place, two beats.
+   The footer slides over the foot of the scene while the copy stands still: the section runs on under it, to the very end
+   of the page (--foot-d is the footer's height, set by js/ui/finale.js), so the pin never has to let go. The pin is as
+   tall as the smallest view, because the end of the page is the end of the smallest view while the browser's bars show;
+   the pool of night keeps the measure of the largest. */
+.finale.is-staged { height: calc(var(--len) * var(--len-scale, 1) * var(--vh) + var(--foot-d, var(--foot-r)) - var(--foot-r)); }
+.finale.is-staged + .foot { margin-top: calc(-1 * var(--foot-d, var(--foot-r))); }
+.finale.is-staged .finale__pin { height: var(--view); overflow: visible; }
+.finale.is-staged .finale__scrim { bottom: auto; height: var(--screen); }
 .finale.is-staged .finale__stage { row-gap: 0; }
 .finale.is-staged .finale__beat { grid-area: 1 / 1; pointer-events: none; }
 .finale.is-staged .finale__beat.is-live { pointer-events: auto; }
@@ -74,7 +82,6 @@
   text-shadow: 0.02em 0.02em 0 var(--f-side), 0.04em 0.04em 0 var(--f-side), 0.06em 0.06em 0 var(--f-side), 0.09em 0.12em 0.3em rgba(var(--scrim), 0.7);
 }
 .finale__say { margin-top: var(--f-gap); max-width: 21.5em; font-weight: 600; text-wrap: balance; text-shadow: 0 0.06em 0.7em rgba(var(--scrim), 0.9), 0 0 0.3em rgba(var(--scrim), 0.7); }
-.finale__say-w { display: inline-block; }
 
 /* ---------- beat 2 · until February ---------- */
 .finale__title {
@@ -112,8 +119,6 @@
 .finale__pill--date { background: var(--turmeric); color: var(--ink); box-shadow: 0.2rem 0.22rem 0 var(--f-hard); transform: rotate(-2.5deg); }
 .finale__pill--place { background: var(--violet); color: var(--jasmine); }
 .finale__roll { display: inline-block; height: 1.2em; line-height: 1.2; vertical-align: top; overflow: hidden; font-weight: inherit; margin-inline: 0.28em; }
-.finale__roll-strip { display: block; will-change: transform; }
-.finale__roll-strip > span { display: block; height: 1.2em; }
 
 /* the actions: chunky, pressable, each on its hard shadow */
 .finale__actions { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 0.55rem; }
@@ -153,7 +158,7 @@ html:not(.js) .finale__act--copy { display: none; }      /* copying needs the sc
   html.anim:not(.reduced) .finale.is-staged .finale__beat.is-live .finale__pair > i { animation: finale-twinkle 2.6s var(--ease-in-out) infinite; }
   html.anim:not(.reduced) .finale.is-staged .finale__beat.is-live .finale__pill--date { animation: finale-wiggle 5.2s var(--ease-in-out) infinite alternate; }
 }
-/* relative to the resting tilt, which the script has folded into each piece's transform by then */
+/* on top of each piece's resting tilt (its transform) */
 @keyframes finale-plaque { from { rotate: 0deg; } to { rotate: 1.3deg; } }
 @keyframes finale-wiggle { from { rotate: 0deg; } to { rotate: 2.2deg; } }
 @keyframes finale-twinkle { 0%, 100% { scale: 1; rotate: 0deg; } 50% { scale: 1.22; rotate: 14deg; } }
@@ -422,7 +427,6 @@ html.reduced:not(.no-webgl) .finale__beat--until { position: sticky; top: calc(v
    because the two lamps at the front of the island stand right behind it.
    ========================================================================== */
 .foot {
-  --foot-r: clamp(1.25rem, 4vw, 2.25rem);
   position: relative; z-index: 2; margin-top: calc(-1 * var(--foot-r));
   border-radius: var(--foot-r) var(--foot-r) 0 0;
   background: var(--indigo); color: var(--jasmine);
@@ -478,7 +482,7 @@ html:not(.js) .foot__motion { display: none; }      /* it needs the script */
 }
 /* phones on their side: one 48px line, whatever the width */
 @media (min-aspect-ratio: 16/10) and (max-height: 480px) {
-  .foot { --foot-r: 1.25rem; }
+  .finale, .foot { --foot-r: 1.25rem; }
   .foot__in { column-gap: 1rem; padding-block: 0.125rem; }
   .foot__mark { grid-column: 1; grid-row: 1; font-size: 1.6rem; }
   .foot__note { grid-column: 2; grid-row: 1; font-size: 0.9375rem; line-height: 1.3; text-wrap: balance; }

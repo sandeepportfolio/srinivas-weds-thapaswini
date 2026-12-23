@@ -1,45 +1,27 @@
 // The four event stops (#sangeet, #haldi, #wedding, #reception): the copy beside each island.
 //
-// Staged (the 3D world is there): every block of copy owns one paused timeline that pops its pieces in:
-// the date sticker with a rolling numeral, the day tiles, the title letter by letter, the mood line, the
-// tile tipping up, the button. The frame loop plays it when the stop arrives and reverses it, faster,
-// just before the camera leaves for the next island (world.js: it leaves at 86% of a stop and has settled
-// by 12% of the next).
-// The wedding has five blocks in one place (the intro and four ritual captions) switched by WEDDING_BEATS.
-// The captions share one frame and one step chip that never leaves: its numeral rolls 1, 2, 3, 4, its bar
-// is the scroll's own playhead and its tag flips, while the plaques pass each other like cards on a rail
-// (the old one is gone before the new one shows). The pieces drift a few pixels against each other while
-// a stop holds.
-// Flow (no WebGL): the same timelines play once as each block scrolls into view; every caption keeps its
-// own chip.
+// Staged (the 3D world is there): the copy belongs to its pin. It is complete whenever any of it can be seen, comes in
+// with the pin and leaves with it, in both directions, so there is nothing that could arrive late, flash or be cut short.
+//   · while the pin slides in, the date, the title, the mood line and the tile close up on one another (the scroll is
+//     the playhead), and they drift a few pixels against each other while the stop holds
+//   · the first time a stop lands, its letters, day tiles and date give a little hop
+// The wedding has five blocks in one place (the intro and four ritual captions) switched by WEDDING_BEATS: a caption
+// gives way to the next in under a quarter of a second, and may be turned round at any point of that. The captions
+// share one step chip whose numeral rolls, whose bar is the scroll's own playhead and whose tag flips.
+// The frame handler reads nothing from the document (the scroll position comes with the frame's sample) and touches only
+// the stops that are on screen.
+// Flow (no WebGL): the painted panels of css/sections/events.css, every caption with its own chip.
 // Reduced motion: nothing moves; the wedding's blocks simply swap.
-// The markup and css/sections/events.css already show everything; hidden start states live only in the
-// timelines built here.
 import { WEDDING_BEATS } from '../lib/beats.js';
+import { play, hop, SPRING, OUT } from './reveal.js';
 
-// All three are scroll distances in viewport heights, so they mean the same thing whatever a stop's length:
-const IN = 0.17;         // the copy arrives when its pin is this far from being fully in (sample.progress 0.08 between two stops)
-const OUT = 0.2;         // ...and leaves this far before the pin lets go, a moment before the camera sets off
-const LAST = 0.12;       // the wedding's last caption holds on a little longer
 const BEATS = ['intro', 'jeelakarra', 'mangalya', 'talambralu', 'saptapadi'];
+const FADE_OUT = 0.09, FADE_IN = 0.15;   // seconds a block of the wedding takes to go and to come
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const make = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
 /** One face of a rolling strip. The figure is drawn by CSS from data-v, so it is never part of what a visitor selects or copies. */
 const face = (v) => { const n = make('span'); n.dataset.v = v; return n; };
-
-/** Turn a numeral into a short vertical strip that can roll up to its value (the real value stays readable). */
-function prepRoll(el) {
-  const to = parseInt(el.dataset.roll, 10);
-  if (!Number.isFinite(to) || el.querySelector('.event__roll-strip')) return;
-  const text = el.textContent.trim();
-  const values = el.closest('.ritual') ? [to > 1 ? String(to - 1) : '\u00a0', text] : [to - 3, to - 2, to - 1].map(String).concat(text);
-  const strip = make('span', 'event__roll-strip');
-  strip.setAttribute('aria-hidden', 'true');
-  values.forEach((v) => strip.appendChild(face(v)));
-  el.textContent = '';
-  el.append(make('span', 'sr-only', text), strip);
-}
 
 /**
  * Set a Latin word letter by letter so the letters can arrive one at a time. The word itself stays in one
@@ -98,113 +80,28 @@ function kernChars(words) {
 }
 
 /**
- * A piece pops: it becomes visible almost at once and its transform lands with a springy overshoot.
- * `from.rotation` is relative to the piece's own resting tilt (stickers are tilted in CSS with `rotate`,
- * which GSAP folds into its transform the first time it reads the element). Values may be functions.
- */
-function pop(gsap, tl, targets, from, to, at) {
-  const list = (Array.isArray(targets) ? targets : [targets]).filter(Boolean);
-  if (!list.length) return;
-  const stagger = to.stagger || 0;
-  const tilt = new Map(list.map((el) => [el, Number(gsap.getProperty(el, 'rotation')) || 0]));
-  const spin = from.rotation || 0;
-  const turn = typeof spin === 'function' ? spin : () => spin;
-  tl.fromTo(list, { opacity: 0 }, { opacity: 1, duration: 0.16, ease: 'none', stagger }, at);
-  tl.fromTo(list, { ...from, rotation: (i, el) => tilt.get(el) + turn(i, el) }, { x: 0, yPercent: 0, scale: 1, rotationX: 0, ease: 'back.out(1.7)', ...to, rotation: (i, el) => tilt.get(el) }, at);
-}
-
-/** The pop-in of an event's main block. Returns the paused timeline and everything it touches. */
-function introTimeline(gsap, b, { dir, portrait }) {
-  const el = b.el;
-  const one = (s) => el.querySelector(s), all = (s) => Array.from(el.querySelectorAll(s));
-  const sx = portrait ? 0 : -46 * dir;                      // landscape: pieces arrive from the copy's own side
-  const date = one('.event__date'), strip = one('.event__date .event__roll-strip'), day = one('.event__day'), tiles = all('.event__tiles > i');
-  const letters = all('.event__ch'), words = letters.length ? [] : all('.event__the, .event__word'), aka = one('.event__aka'), mood = one('.event__mood');
-  const slots = all('.event__slot');                         // Saturday and Sunday: the day's running order
-  const cards = one('.event__cards'), cta = one('.event__cta');
-  const tl = gsap.timeline({ paused: true });
-  pop(gsap, tl, date, { scale: 0.3, rotation: -16 * dir, x: sx }, { duration: 0.55, ease: 'back.out(2)' }, 0);
-  if (strip) tl.fromTo(strip, { yPercent: 0 }, { yPercent: -75, duration: 1.05, ease: 'back.out(1.25)' }, 0.08);
-  pop(gsap, tl, day, { scale: 0.5, x: sx * 0.7 }, { duration: 0.5 }, 0.1);
-  if (tiles.length) tl.fromTo(tiles, { scale: 0, yPercent: -140 }, { scale: 1, yPercent: 0, duration: 0.42, ease: 'back.out(3)', stagger: 0.07 }, 0.3);
-  // the title, one letter at a time ("The" first on the wedding): each rises, untwists and lands with a bounce
-  if (letters.length) {
-    tl.fromTo(letters, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: 'none', stagger: 0.035 }, 0.14);
-    tl.fromTo(letters, { yPercent: 60, rotation: (i) => (i % 2 ? 8 : -8), scale: 0.78 }, { yPercent: 0, rotation: 0, scale: 1, duration: 0.62, ease: 'back.out(2.2)', stagger: 0.035 }, 0.14);
-  }
-  pop(gsap, tl, words, { yPercent: 52, scale: 0.62, rotation: 7 * dir }, { duration: 0.8, ease: 'back.out(2)', stagger: 0.1 }, 0.14);
-  pop(gsap, tl, aka, { scale: 0, rotation: 34 }, { duration: 0.6, ease: 'back.out(2.4)' }, 0.56);
-  pop(gsap, tl, mood, { yPercent: 55, x: sx * 0.5 }, { duration: 0.6, ease: 'back.out(1.4)' }, 0.4);
-  pop(gsap, tl, cards, { rotationX: -82, yPercent: 26, transformOrigin: '50% 100%' }, { duration: 0.72, ease: 'back.out(1.6)' }, 0.52);   // the tile tips up (perspective comes from the CSS)
-  pop(gsap, tl, slots, { x: 26 * dir, scale: 0.94 }, { duration: 0.5, ease: 'back.out(1.6)', stagger: 0.09 }, 0.78);   // ...and the day's hours line up inside theirs
-  pop(gsap, tl, cta, { scale: 0.5, rotation: -7 * dir }, { duration: 0.55, ease: 'back.out(2.2)' }, portrait ? 0.2 : 0.76);
-  return { tl, targets: [date, strip, day, ...tiles, ...letters, ...words, aka, mood, cards, ...slots, cta].filter(Boolean) };
-}
-
-/**
- * The pop-in of one ritual caption: the Telugu plaque (whole, never split), the name, the lines. They come
- * from below when the page is moving down and from above when it is moving up (`b.dy`, read again each
- * time the caption is shown afresh). Without the shared chip (flow mode) the caption's own chip and tag
- * lead the way.
- */
-function ritualTimeline(gsap, b, { dir, portrait, shared }) {
-  const one = (s) => b.el.querySelector(s);
-  const sx = portrait ? 0 : -40 * dir;
-  const dy = () => b.dy || 1;
-  const step = one('.ritual__step'), strip = one('.ritual__step .event__roll-strip'), tag = one('.ritual__tag'), te = one('.ritual__te'), name = one('.ritual__name'), text = one('.ritual__text');
-  const tl = gsap.timeline({ paused: true });
-  let at = 0;
-  if (!shared) {
-    pop(gsap, tl, step, { scale: 0.4, x: sx }, { duration: 0.5, ease: 'back.out(2)' }, 0);
-    if (strip) tl.fromTo(strip, { yPercent: 0 }, { yPercent: -50, duration: 0.7, ease: 'back.out(1.6)' }, 0.12);
-    pop(gsap, tl, tag, { scale: 0.7, x: -22 }, { duration: 0.45 }, 0.12);
-    at = 0.14;
-  }
-  pop(gsap, tl, te, { scale: 0.5, rotation: () => -9 * dy(), yPercent: () => 46 * dy() }, { duration: 0.75, ease: 'back.out(2)' }, at);
-  pop(gsap, tl, name, { yPercent: () => 85 * dy(), x: sx * 0.4 }, { duration: 0.55, ease: 'back.out(1.5)' }, at + 0.18);
-  pop(gsap, tl, text, { yPercent: () => 30 * dy() }, { duration: 0.6, ease: 'power3.out' }, at + 0.3);
-  return { tl, targets: (shared ? [te, name, text] : [step, strip, tag, te, name, text]).filter(Boolean) };
-}
-
-/** The pop-in of the wedding's shared step chip and its tag. */
-function chipTimeline(gsap, c, { dir, portrait }) {
-  const sx = portrait ? 0 : -40 * dir;
-  const tl = gsap.timeline({ paused: true });
-  pop(gsap, tl, c.step, { scale: 0.4, x: sx }, { duration: 0.5, ease: 'back.out(2)' }, 0);
-  pop(gsap, tl, c.tags, { scale: 0.7, x: -22 }, { duration: 0.45 }, 0.12);
-  return { tl, targets: [c.step, c.tags] };
-}
-
-/**
  * One chip row for all four captions: "n of 4" with a numeral that rolls, a four-part bar and the tag.
  * It is a picture of what each caption's own row already says, so it is hidden from assistive technology.
  */
-function buildChip(gsap, stop) {
+function buildChip(stop) {
   const box = stop.el.querySelector('.rituals');
-  const items = stop.blocks.filter((b) => b.kind === 'ritual');
+  const items = stop.blocks.slice(1);
   if (!box || !items.length) return null;
   const n = items.length;
   const el = make('p', 'ritual__meta rituals__meta');
   el.setAttribute('aria-hidden', 'true');
   const step = make('span', 'ritual__step nums'), count = make('span'), roll = make('b', 'event__roll'), strip = make('span', 'event__roll-strip'), bar = make('i', 'ritual__bar');
-  ['\u00a0'].concat(items.map((b, i) => String(i + 1))).forEach((v) => strip.appendChild(face(v)));
+  items.forEach((b, i) => strip.appendChild(face(String(i + 1))));
   roll.appendChild(strip);
   count.append(roll, ` of ${n}`);
-  const fills = items.map(() => { const seg = make('i'), fill = make('b'); seg.appendChild(fill); bar.appendChild(seg); return fill; });
+  const fills = items.map(() => { const seg = make('i'), fill = make('b'); fill.style.transform = 'translateX(-104%)'; seg.appendChild(fill); bar.appendChild(seg); return fill; });
   step.append(count, bar);
   const tags = make('span', 'rituals__tags');
   const tagEls = items.map((b) => { const src = b.el.querySelector('.ritual__tag'); const t = make('span', 'ritual__tag', src ? src.textContent : ''); tags.appendChild(t); return t; });
   el.append(step, tags);
   box.prepend(el);
   box.classList.add('has-chip');
-  gsap.set(fills, { xPercent: -104 });
-  gsap.set(tagEls, { opacity: 0 });
-  return {
-    kind: 'chip', el, box, step, strip, tags, tagEls, n, segs: fills.map((f) => f.parentNode),
-    fill: fills.map((f) => gsap.quickSetter(f, 'xPercent')), level: fills.map(() => 0),
-    slot: (k) => (-100 * k) / (n + 1),                      // the strip's offset that shows numeral k (0: blank)
-    at: 0, on: false, tl: null, targets: [], wait: null,
-  };
+  return { el, box, strip, tagEls, fills, n, at: 0, fill: fills.map(() => 0), level: 0, dir: 1 };
 }
 
 /** Which of the wedding's five blocks owns hold h (0..1 across the pinned scene). */
@@ -221,7 +118,7 @@ function byKeyboard(el) {
 }
 
 export function init(app) {
-  const { gsap, ScrollTrigger, reduced, root } = app;
+  const { gsap, reduced, root } = app;
   const els = Array.from(document.querySelectorAll('.event'));
   if (!els.length) return;
 
@@ -233,9 +130,9 @@ export function init(app) {
     const dir = el.dataset.subject === 'left' ? -1 : 1;      // +1: copy on the left, island on the right
     const blocks = [];
     const copy = el.querySelector('.event__copy');
-    if (copy) blocks.push({ el: copy, kind: 'intro', on: false, shown: false, tl: null, targets: [], wait: null, exit: null, dy: 1 });
-    el.querySelectorAll('.ritual').forEach((li) => blocks.push({ el: li, kind: 'ritual', beat: li.dataset.beat, on: false, shown: false, tl: null, targets: [], wait: null, exit: null, dy: 1 }));
-    return { el, id: el.dataset.chapter, dir, blocks, key: null, wedding: blocks.length > 1, chip: null };
+    if (copy) blocks.push({ el: copy, level: 1, dir: 1 });
+    el.querySelectorAll('.ritual').forEach((li) => blocks.push({ el: li, beat: li.dataset.beat, level: 0, dir: 1 }));
+    return { el, id: el.dataset.chapter, dir, blocks, key: 0, wedding: blocks.length > 1, chip: null, near: false, greeted: false };
   });
 
   // ---------- reduced motion: everything is simply there; only the wedding has to swap its five blocks ----------
@@ -250,7 +147,7 @@ export function init(app) {
     const swap = (key) => {
       if (key === shown) return;
       shown = key;
-      wedding.blocks.forEach((b, i) => { b.el.classList.toggle('is-live', i === key); gsap.set(b.el, { opacity: i === key ? 1 : 0 }); });
+      wedding.blocks.forEach((b, i) => { b.el.classList.toggle('is-live', i === key); b.el.style.opacity = i === key ? '1' : '0'; });
     };
     swap(0);
     const order = stops.map((s) => s.id);
@@ -268,256 +165,208 @@ export function init(app) {
     app.on('nowebgl', () => {
       staged = false;
       wedding.el.classList.remove('is-staged', 'is-on');
-      wedding.blocks.forEach((b) => { b.el.classList.remove('is-live'); gsap.set(b.el, { clearProps: 'opacity' }); });
+      wedding.blocks.forEach((b) => { b.el.classList.remove('is-live'); b.el.style.opacity = ''; });
     });
     return;
   }
 
-  // ---------- prepare the markup, then the timelines ----------
-  document.querySelectorAll('.event .event__roll').forEach(prepRoll);
+  // ---------- prepare the markup ----------
   const words = Array.from(document.querySelectorAll('.event .event__the, .event .event__word'));
   words.forEach(prepChars);
   kernChars(words);
   // if the display face is still on its way, the pairs were measured in the fallback: measure again when it lands
   if (document.fonts && document.fonts.status !== 'loaded' && document.fonts.ready) document.fonts.ready.then(() => kernChars(words));
-  if (staged) stops.forEach((stop) => { if (stop.wedding) stop.chip = buildChip(gsap, stop); });
 
-  const every = (fn) => stops.forEach((stop) => { stop.blocks.forEach((b) => fn(stop, b)); if (stop.chip) fn(stop, stop.chip); });
-  const build = (stop, b) => {
-    const opts = { dir: stop.dir, portrait: mqPortrait.matches, shared: !!stop.chip };
-    const made = b.kind === 'intro' ? introTimeline(gsap, b, opts) : b.kind === 'chip' ? chipTimeline(gsap, b, opts) : ritualTimeline(gsap, b, opts);
-    b.tl = made.tl; b.targets = made.targets;
-  };
-  const unbuild = (b) => {
-    if (b.wait) { b.wait.kill(); b.wait = null; }
-    if (b.tl) { b.tl.progress(1).kill(); b.tl = null; }
-    gsap.set(b.targets, { clearProps: 'transform,opacity' });
-    // GSAP parks the CSS `rotate` / `translate` / `scale` of what it animates: hand them back for the next build
-    b.targets.forEach((t) => ['rotate', 'translate', 'scale'].forEach((p) => t.style.removeProperty(p)));
-  };
-  every(build);
-
-  // ---------- on and off ----------
-  /** A caption that was sliding out has gone: rewind it and hand its frame back. */
-  const endExit = (b) => {
-    if (!b.exit) return;
-    b.exit.kill(); b.exit = null;
-    b.tl.pause(0);
-    gsap.set(b.el, { clearProps: 'transform,opacity' });
-  };
-  /** Bring a block on. `fresh`: a caption taking over from another one starts from the top, from the side it is travelling from. */
-  const show = (b, delay = 0, fresh = false) => {
-    b.on = true; b.shown = true;
-    b.el.classList.add('is-live');
-    if (b.wait) b.wait.kill();
-    const go = () => {
-      b.wait = null;
-      endExit(b);
-      b.tl.timeScale(1);
-      if (b.kind === 'ritual' && (fresh || b.tl.progress() === 0)) b.tl.invalidate().restart(); else b.tl.play();
-    };
-    if (delay) b.wait = gsap.delayedCall(delay, go); else go();
-  };
-  /** Take a block off the way it came, faster. */
-  const hide = (b) => {
-    b.on = false;
-    b.el.classList.remove('is-live');
-    if (b.wait) { b.wait.kill(); b.wait = null; }
-    if (!b.exit) b.tl.timeScale(2.4).reverse();
-  };
-  /** A caption makes way for the next one: it slides off whole, ahead of the page (up when scrolling down), and is gone in a fifth of a second. */
-  const leave = (b, dy) => {
-    b.on = false;
-    b.el.classList.remove('is-live');
-    if (b.wait) { b.wait.kill(); b.wait = null; }
-    if (b.exit) return;
-    if (b.tl.progress() === 0) return;
-    b.tl.pause();
-    b.exit = gsap.to(b.el, { y: -34 * dy, opacity: 0, duration: 0.2, ease: 'power2.in', onComplete: () => endExit(b) });
-  };
-
-  // ---------- the shared chip ----------
-  const tagTo = (c, k, delay) => c.tagEls.forEach((t, i) => {
-    if (i === k - 1) gsap.fromTo(t, { opacity: 0, scale: 0.6, x: -12 }, { opacity: 1, scale: 1, x: 0, duration: 0.45, ease: 'back.out(2.2)', delay, overwrite: true });
-    else gsap.to(t, { opacity: 0, scale: 0.7, duration: 0.14, ease: 'power2.in', overwrite: true });
-  });
-  /** Put the chip's numeral and tag where caption k needs them, at once. */
-  const chipSnap = (c) => {
-    gsap.killTweensOf([c.strip, ...c.tagEls]);
-    gsap.set(c.strip, { yPercent: c.slot(c.at) });
-    gsap.set(c.tagEls, { opacity: (i) => (i === c.at - 1 ? 1 : 0), scale: 1, x: 0 });
-  };
-  /** k = 0: no caption is on stage, the chip leaves. k = 1..n: it shows that caption, arriving first if it has to. */
-  function chipTo(c, k, delay = 0) {
-    const pending = !!c.wait;
-    c.at = k;
-    c.segs.forEach((seg, i) => seg.classList.toggle('is-now', i === k - 1));
-    if (c.wait) { c.wait.kill(); c.wait = null; }
-    if (!k) { c.on = false; c.tl.timeScale(2.4).reverse(); return; }
-    if (c.on && !pending) {                                   // caption to caption: it stays, the numeral rolls and the tag flips
-      gsap.to(c.strip, { yPercent: c.slot(k), duration: 0.6, ease: 'back.out(1.8)', overwrite: true });
-      tagTo(c, k, 0.16);
-      return;
-    }
-    c.on = true;
-    const go = () => {
-      c.wait = null;
-      chipSnap(c);
-      c.tl.timeScale(1).play();
-      gsap.fromTo(c.strip, { yPercent: c.slot(k - 1) }, { yPercent: c.slot(k), duration: 0.7, ease: 'back.out(1.6)', delay: 0.12 });
-    };
-    if (delay) c.wait = gsap.delayedCall(delay, go); else go();
-  }
-  /** The bar is the scroll's playhead: finished captions are full, the current one fills from a fifth, the rest wait. Eased a little so jumps read as motion. */
-  function scrub(stop, s) {
-    const c = stop.chip;
-    const cur = stop.key ? stop.key - 1 : -1;
-    for (let i = 0; i < c.n; i++) {
-      let to = 0;
-      if (i < cur) to = 1;
-      else if (i === cur) { const [a, z] = WEDDING_BEATS[BEATS[i + 1]]; to = 0.2 + 0.8 * clamp((s.hold - a) / (z - a)); }
-      let v = c.level[i];
-      if (v === to) continue;
-      v += (to - v) * 0.2;
-      if (Math.abs(to - v) < 0.004) v = to;
-      c.level[i] = v;
-      c.fill[i](-104 * (1 - v));                             // (a hair past empty: no sliver at the rounded end)
-    }
-  }
-
-  // ---------- small parallax ----------
-  const setter = (el, prop) => (el ? gsap.quickSetter(el, prop, 'px') : null);
+  // ---------- the pieces that move ----------
   const dpr = Math.min(3, Math.max(1, Math.round(window.devicePixelRatio || 1)));
   const snap = (v) => Math.round(v * dpr) / dpr;             // whole device pixels keep the type crisp
-  every((stop, b) => {
-    const one = (q) => b.el.querySelector(q);
-    if (b.kind === 'intro') {
-      b.drift = [[setter(one('.event__meta'), 'y'), 16], [setter(one('.event__title'), 'y'), 11], [setter(one('.event__mood'), 'y'), 6], [setter(one('.event__cards'), 'y'), 2]].filter((d) => d[0]);
-      b.slide = setter(one('.event__title'), 'x');
-    } else if (b.kind === 'ritual') {
-      b.drift = [[setter(one('.ritual__names'), 'y'), 5]].filter((d) => d[0]);
-      b.slide = setter(one('.ritual__names'), 'x');
-    } else {
-      b.drift = [];                                           // the chip row is the fixed point the captions move against
-      b.slide = null;
-    }
-  });
-  function drift(stop, s, vh) {
+  /** A setter that writes only what has changed. */
+  const mover = (el) => {
+    let was = 'none';
+    return (x, y) => { const t = x || y ? `translate(${snap(x)}px, ${snap(y)}px)` : 'none'; if (t !== was) { was = t; el.style.transform = t; } };
+  };
+  stops.forEach((stop) => stop.blocks.forEach((b, i) => {
+    // [move, drift while the stop holds, how far it still has to come while the pin arrives, how far it runs ahead as the pin leaves]
+    const parts = i ? [['.ritual__names', 5, 0, 0]] : [['.event__meta', 16, 0, 46], ['.event__title', 11, 26, 26], ['.event__mood', 6, 58, 12], ['.event__cards', 2, 84, 0]];
+    b.parts = parts.map(([sel, ...f]) => { const el = b.el.querySelector(sel); return el && { move: mover(el), f, slides: sel === '.event__title' || i > 0 }; }).filter(Boolean);
+  }));
+
+  function drift(stop, hold, off, vh) {
     const b = stop.blocks[stop.key];
     const amp = mqPortrait.matches ? 0.35 : clamp(vh / 900, 0.4, 1);   // short screens have tighter gaps: less travel
     let k;
-    if (b.kind === 'intro') k = stop.wedding ? clamp(s.hold / WEDDING_BEATS.intro[1]) * 2 - 1 : s.hold * 2 - 1;
+    if (stop.key === 0) k = stop.wedding ? clamp(hold / WEDDING_BEATS.intro[1]) * 2 - 1 : hold * 2 - 1;
     else {
       const [a, z] = WEDDING_BEATS[b.beat];
-      k = clamp((s.hold - a) / (z - a)) * 2 - 1;
+      k = clamp((hold - a) / (z - a)) * 2 - 1;
     }
-    b.drift.forEach(([set, f]) => set(snap(-k * f * amp)));
-    if (b.slide) b.slide(snap(k * 8 * amp * stop.dir));
+    const come = off < 0 ? off * off * vh / 844 : 0, go = off > 0 ? off * off * vh / 844 : 0;
+    b.parts.forEach(({ move, f, slides }) => move(slides ? k * 8 * amp * stop.dir : 0, -k * f[0] * amp + come * f[1] - go * f[2]));
   }
-  const settle = (b) => { b.drift.forEach(([set]) => set(0)); if (b.slide) b.slide(0); };
+
+  // ---------- the wedding's five blocks ----------
+  /** The chip shows caption k (1..4): the numeral rolls and the tag flips (css transitions; at once while the chip is out of sight). */
+  function chipTo(c, k) {
+    if (k === c.at) return;
+    c.at = k;
+    c.el.classList.toggle('is-still', c.level === 0);
+    c.strip.style.transform = `translateY(${(-100 * (k - 1)) / c.n}%)`;
+    c.tagEls.forEach((t, i) => t.classList.toggle('is-now', i === k - 1));
+    c.fills.forEach((f, i) => f.parentNode.classList.toggle('is-now', i === k - 1));
+  }
+  /** The bar is the scroll's playhead: finished captions are full, the current one fills from a fifth, the rest wait. Eased a little so jumps read as motion. */
+  function scrub(stop, hold, instant) {
+    const c = stop.chip, cur = stop.key - 1;
+    for (let i = 0; i < c.n; i++) {
+      let to = 0;
+      if (i < cur) to = 1;
+      else if (i === cur) { const [a, z] = WEDDING_BEATS[BEATS[i + 1]]; to = 0.2 + 0.8 * clamp((hold - a) / (z - a)); }
+      let v = c.fill[i];
+      if (v === to) continue;
+      v = instant || Math.abs(to - v) < 0.004 ? to : v + (to - v) * 0.2;
+      c.fill[i] = v;
+      c.fills[i].style.transform = `translateX(${(-104 * (1 - v)).toFixed(2)}%)`;   // (a hair past empty: no sliver at the rounded end)
+    }
+  }
+  /** One step of a block towards being there (1) or not (0). The way out is upwards when the page moves down. */
+  function fade(b, on, dir, dt, room) {
+    const to = on ? 1 : 0;
+    if (b.level === to) return;
+    if (b.level === 0 || b.level === 1) b.dir = on ? dir : -dir;
+    if (on && !room) return;                                  // the block before it is still in the way
+    b.level = clamp(b.level + (on ? dt / FADE_IN : -dt / FADE_OUT));
+    paint(b);
+  }
+  function paint(b) {
+    const l = b.level, s = b.el.style;
+    s.opacity = l === 1 ? '' : l.toFixed(3);
+    s.transform = l === 1 || l === 0 ? '' : `translateY(${((1 - l) * (1 - l) * 26 * b.dir).toFixed(1)}px)`;
+  }
+  const setKey = (stop, key) => {
+    stop.key = key;
+    stop.blocks.forEach((b, i) => b.el.classList.toggle('is-live', i === key));
+  };
+  /** Put the wedding straight into the state that belongs to `key`. */
+  const place = (stop, key) => {
+    setKey(stop, key);
+    stop.blocks.forEach((b, i) => { b.level = i === key ? 1 : 0; paint(b); });
+    const c = stop.chip;
+    if (c) { c.level = 0; if (key) chipTo(c, key); c.level = key ? 1 : 0; paint(c); }
+  };
+  function wedding(stop, hold, dt) {
+    const key = keyForHold(hold), c = stop.chip;
+    if (key !== stop.key) {
+      const dir = key > stop.key ? 1 : -1, b = stop.blocks[key];
+      if (key) {
+        play(b.el.querySelector('.ritual__te'), { scale: '0.92' }, { duration: 420, ease: SPRING });
+        play(b.el.querySelector('.ritual__text'), { translate: `0 ${10 * dir}px` }, { duration: 420, ease: OUT });
+      }
+      setKey(stop, key);
+      stop.way = dir;
+    }
+    const others = stop.blocks.reduce((m, b, i) => (i === key ? m : Math.max(m, b.level)), 0);
+    stop.blocks.forEach((b, i) => fade(b, i === key, stop.way || 1, dt, others < 0.45));
+    if (!c) return;
+    if (key) chipTo(c, key);
+    fade(c, key > 0, stop.way || 1, dt, key === 0 || stop.blocks[0].level < 0.45);
+    if (c.level > 0) c.el.classList.remove('is-still');
+    scrub(stop, hold, c.level === 0);
+  }
+
+  /** The first time a stop lands: its letters, today's tile and the date give a little hop. Nothing is hidden before it. */
+  function greet(stop) {
+    stop.greeted = true;
+    if (app.paused) return;
+    const copy = stop.blocks[0].el;
+    hop(copy.querySelectorAll('.event__ch'), '-0.12em', { duration: 520, stagger: 26, turn: 3 });
+    hop(copy.querySelectorAll('.event__tiles > i'), '-0.45rem', { delay: 80, stagger: 80 });
+    play(copy.querySelector('.event__date'), { scale: '0.9' }, { duration: 520 });
+    play(copy.querySelector('.event__cta'), { scale: '0.92' }, { duration: 520, delay: 60 });
+  }
 
   // ---------- the screen's edges (js/engine/edges.js) ----------
   // data-edge-top / data-edge-bottom are a stop on a phone: the island's ground above, the wash behind the copy below.
-  // The wash is only there while the copy is, and on wide screens it stands at the side: then both edges are the ground,
-  // which is brighter at the foot of the picture than at its head (sampled from the finished frames).
+  // While the pin arrives the ground is still at the foot of the screen, and on wide screens the wash stands at the side:
+  // then both edges are the ground, which is brighter at the foot of the picture than at its head (sampled from the finished frames).
   const FOOT = { sangeet: '#bb1483', haldi: '#e2a146', wedding: '#e1602c', reception: '#039388' };
-  const edges = (stop) => {
-    if (staged && stop.key != null && mqPortrait.matches) window.__site?.edges?.(null, null, stop.el);
+  const edges = (stop, washed) => {
+    washed = washed && mqPortrait.matches;
+    if (washed === stop.washed) return;
+    stop.washed = washed;
+    if (washed) window.__site?.edges?.(null, null, stop.el);
     else window.__site?.edges?.(stop.el.dataset.edgeTop, FOOT[stop.id], stop.el);
   };
   const FLOW_TOP = { sangeet: '#c0288a', haldi: '#ffa82b', wedding: '#ff5a36', reception: '#12948a' };   // the painted panels' first colour on phones (events.css, flow mode)
 
-  // ---------- flow mode (no WebGL): reveal each block once as it scrolls into view ----------
+  // ---------- flow mode (no WebGL): the painted panels, everything in place ----------
   const toFlow = () => {
     stops.forEach((stop) => {
       stop.el.classList.remove('is-staged', 'is-on');
-      stop.key = null;
       stop.el.dataset.edgeTop = FLOW_TOP[stop.id];
       stop.el.dataset.edgeBottom = getComputedStyle(stop.el).getPropertyValue('--bg').trim();
       window.__site?.edges?.(null, null, stop.el);
       const c = stop.chip;
       if (c) {                                                // every caption gets its own chip back
-        gsap.killTweensOf([c.strip, ...c.tagEls]);
-        unbuild(c);
         c.el.remove();
         c.box.classList.remove('has-chip');
         stop.chip = null;
       }
       stop.blocks.forEach((b) => {
+        b.level = 1;
+        paint(b);
         b.el.classList.remove('is-live');
-        if (b.wait) { b.wait.kill(); b.wait = null; }
-        endExit(b);
-        b.on = false; b.shown = false;
-        settle(b);
-        if (c && b.kind === 'ritual') { unbuild(b); build(stop, b); }
-        b.tl.pause(0);
-        ScrollTrigger.create({ trigger: b.el, start: 'top 80%', once: true, onEnter: () => { b.shown = true; b.tl.timeScale(1).play(); } });
+        b.parts.forEach(({ move }) => move(0, 0));
       });
     });
   };
 
-  // ---------- staged mode: the frame loop decides which block is on ----------
+  // ---------- staged mode ----------
   const chapters = (app.journey && app.journey.chapters) || [];
   stops.forEach((stop) => { stop.ch = chapters.find((c) => c.id === stop.id) || null; });
-  function keyFor(stop, s, y, vh) {
-    if (s.id !== stop.id) return null;
-    const c = stop.ch;
-    if (c) {
-      if (y < c.start - IN * vh) return null;                             // its pin is still sliding in
-      if (y > c.end - (stop.wedding ? LAST : OUT) * vh) return null;      // ...or about to let go
-    } else if (s.progress < 0.08 || s.progress > 0.85) return null;
-    return stop.wedding ? keyForHold(s.hold) : 0;
-  }
-  function switchTo(stop, key, down) {
-    const prev = stop.key;
-    stop.key = key;
-    const a = prev != null ? stop.blocks[prev] : null, b = key != null ? stop.blocks[key] : null;
-    const swap = !!(a && b && a.kind === 'ritual' && b.kind === 'ritual');   // caption to caption
-    const dy = a && b ? (key > prev ? 1 : -1) : (down ? 1 : -1);             // +1: the page is moving down
-    if (a) { if (swap) leave(a, dy); else hide(a); }
-    if (b) { b.dy = dy; show(b, swap ? 0.24 : a ? 0.2 : 0, swap); }
-    if (stop.chip) chipTo(stop.chip, b && b.kind === 'ritual' ? key : 0, a ? 0.2 : 0);
-    stop.el.classList.toggle('is-on', key != null);
-    edges(stop);
-  }
+  if (staged) {
+    stops.forEach((stop) => {
+      if (stop.wedding) stop.chip = buildChip(stop);
+      stop.el.classList.add('is-staged');
+      place(stop, 0);
+      edges(stop, false);
+    });
+  } else toFlow();
 
-  if (staged) stops.forEach((stop) => { stop.el.classList.add('is-staged'); edges(stop); }); else toFlow();
-
-  let lastY = window.scrollY;
+  let last = gsap.ticker.time;
   app.on('frame', (s) => {
+    const dt = clamp(gsap.ticker.time - last, 0, 0.1);
+    last = gsap.ticker.time;
     if (!staged) return;
-    const y = window.scrollY, vh = window.innerHeight;       // main.js has just read these: no extra layout
-    const down = y >= lastY;
-    lastY = y;
+    const y = s.y ?? window.scrollY;
     for (const stop of stops) {
-      const key = keyFor(stop, s, y, vh);
-      if (key !== stop.key) switchTo(stop, key, down);
-      if (stop.key != null) drift(stop, s, vh);
-      if (stop.chip) scrub(stop, s);
+      const c = stop.ch;
+      if (!c) continue;
+      const vh = Math.max(1, c.top + c.height - c.end);       // the pin's height, as the journey measured it
+      const off = y < c.start ? (y - c.start) / vh : y > c.end ? (y - c.end) / vh : 0;   // -1..0 the pin slides in · 0 it holds · 0..1 it slides out
+      const near = off > -1.02 && off < 1.02;
+      if (!near && !stop.near) continue;
+      const hold = clamp((y - c.start) / Math.max(1, c.end - c.start));
+      if (near !== stop.near) {
+        stop.near = near;
+        stop.el.classList.toggle('is-on', near);              // its idle loops and its layers exist only while it can be seen
+        if (stop.wedding) { place(stop, keyForHold(hold)); if (stop.chip) scrub(stop, hold, true); }
+      } else if (stop.wedding) wedding(stop, hold, dt);
+      drift(stop, hold, off, vh);
+      edges(stop, off > -0.5);
+      if (!stop.greeted && off > -0.24 && off < 0.5 && stop.key === 0) greet(stop);
     }
   });
 
   // the world can go away mid-visit (context lost): fall back to the painted panels
   app.on('nowebgl', () => { if (staged) { staged = false; toFlow(); } });
-
-  // entry directions depend on the screen's shape: rebuild when it changes
-  const rebuild = () => {
-    stops.forEach((stop) => stop.el.classList.remove('is-on'));      // idle loops off while GSAP re-reads resting poses
-    every((stop, b) => {
-      endExit(b);
-      unbuild(b);
-      build(stop, b);
-      b.tl.progress(staged ? (b.on ? 1 : 0) : (b.shown ? 1 : 0));
-      if (b.kind === 'chip') chipSnap(b);
-    });
-    stops.forEach((stop) => { stop.el.classList.toggle('is-on', staged && stop.key != null); if (staged) edges(stop); });
-  };
-  if (mqPortrait.addEventListener) mqPortrait.addEventListener('change', rebuild);
+  if (mqPortrait.addEventListener) mqPortrait.addEventListener('change', () => { if (staged) stops.forEach((stop) => { const w = stop.washed; stop.washed = null; edges(stop, w); }); });
 
   // keyboard: a calendar or map link that is focused while its stop is off stage brings the stop on
   stops.forEach((stop) => {
     stop.el.querySelectorAll('.event__copy a').forEach((link) => link.addEventListener('focus', () => {
-      if (!staged || stop.blocks[0].on || !byKeyboard(link)) return;
+      if (!staged || !byKeyboard(link)) return;
+      const c = stop.ch, y = window.scrollY;
+      if (stop.key === 0 && c && y > c.start - 4 && y < c.end) return;
       app.scrollTo(app.anchorY(stop.el));
     }));
   });

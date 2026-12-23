@@ -45,8 +45,7 @@ html.js .opener { height: var(--screen); }   /* (with inset: 0 the height wins o
 }
 .edge--top { --fade: to bottom; top: 0; height: calc(var(--safe-top) + 14px); }
 .edge--bottom { --fade: to top; bottom: 0; height: calc(var(--safe-bottom) + 14px); }
-html.js, html.js body, .edge { transition: background-color 0.35s linear; }
-html:not(.ios) .edge { opacity: 0; }   /* only Safari on a phone or tablet reads them */
+html:not(.ios) .edge { display: none; }   /* only Safari on a phone or tablet reads them */
 
 /* ---------- where a link to a part of the page lands: clear of the bar ---------- */
 main [id] { scroll-margin-top: calc(var(--safe-top) + var(--nav-h) + 1rem); }
