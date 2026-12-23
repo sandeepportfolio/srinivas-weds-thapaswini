@@ -477,11 +477,11 @@ export default {
     [[-5.5, -3.6, 1.9, K.gold, 6], [4.95, -3.0, 1.45, K.gold, 6], [6.75, 0.0, 1.1, K.rani, 5]]
       .forEach(([x, z, h, pot, n], i) => g.add(ch.pop(at(plant(h, pot, K.leaf, n, 31 + i * 7), x, Y0, z), T.plants + i * 0.02, { dur: 0.14 })));
 
-    // "S & T" on a little easel where the queue begins
+    // "T & S" on a little easel where the queue begins
     const board = new THREE.Group();
     board.add(fuse(group(at(rbox(2.3, 1.5, 0.12, K.gold, 0.1, 2), 0, 0.72, -0.05), at(rbox(2.06, 1.26, 0.12, K.ivory, 0.07, 2), 0, 0.84, 0.02), rod(V(-0.8, 0, 0.3), V(-0.6, 1.3, -0.12), 0.055, K.gold), rod(V(0.8, 0, 0.3), V(0.6, 1.3, -0.12), 0.055, K.gold), rod(V(0, 0, -0.75), V(0, 1.5, -0.12), 0.055, K.gold))));
     const sign = (c) => window.__content?.label(c, true) ?? c;   // admin override (docs/ADMIN.md): the couple's initials
-    board.add(fuse(group(at(letter(sign('S'), 0.66, K.ink), -0.6, 1.14, 0.14), at(letter(sign('&'), 0.66, K.rani), 0.02, 1.14, 0.14), at(letter(sign('T'), 0.66, K.ink), 0.6, 1.14, 0.14))));
+    board.add(fuse(group(at(letter(sign('T'), 0.63, K.ink), -0.64, 1.155, 0.14), at(letter(sign('&'), 0.63, K.rani), -0.045, 1.155, 0.14), at(letter(sign('S'), 0.63, K.ink), 0.615, 1.155, 0.14))));
     board.rotation.x = -0.1;
     g.add(ch.drop(at(group(board), -5.9, Y0, 6.6, 0.15), T.board, { from: 3, dur: 0.2 }));
 

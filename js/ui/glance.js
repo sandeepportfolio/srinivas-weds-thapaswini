@@ -273,7 +273,7 @@ function calendarFile(root) {
     const links = Array.from(root.querySelectorAll('.gev__cal')).filter((a) => !a.closest('[hidden]'));
     const url = URL.createObjectURL(new Blob([buildIcs(links.map((a) => a.href))], { type: 'text/calendar;charset=utf-8' }));
     const a = document.createElement('a');
-    a.href = url; a.download = 'srinivas-weds-thapaswini.ics';
+    a.href = url; a.download = 'thapaswini-weds-srinivas.ics';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   });
@@ -293,7 +293,7 @@ export function buildIcs(hrefs) {
     return out;
   };
   const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Srinivas and Thapaswini//Wedding programme//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Thapaswini weds Srinivas//Wedding programme//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
   hrefs.forEach((href) => {
     const q = new URL(href).searchParams;
     const [from, to] = (q.get('dates') || '').split('/');
@@ -302,7 +302,7 @@ export function buildIcs(hrefs) {
     const at = (name, t) => (timed ? `${name}:${utc(t)}` : `${name};VALUE=DATE:${t}`);
     const title = q.get('text') || '';
     const uid = title.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    lines.push('BEGIN:VEVENT', `UID:${uid}@srinivas-weds-thapaswini`, `DTSTAMP:${stamp}`, at('DTSTART', from), at('DTEND', to),
+    lines.push('BEGIN:VEVENT', `UID:${uid}@thapaswini-weds-srinivas`, `DTSTAMP:${stamp}`, at('DTSTART', from), at('DTEND', to),
       `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(q.get('details') || '')}`, `LOCATION:${esc(q.get('location') || '')}`, 'END:VEVENT');
   });
   lines.push('END:VCALENDAR');

@@ -1,7 +1,7 @@
 /* ==========================================================================
    #finale — the night island (Arundhati), and the footer that follows it.
 
-   Two beats of copy share the sky above the giant S & T, and the scroll is their playhead
+   Two beats of copy share the sky above the giant T & S, and the scroll is their playhead
    (js/ui/finale.js):
      1. the star    the Telugu name on a turmeric plaque with a pair of sparkles, its romanised name, one line
      2. the goodbye "Until February" as big as the frame allows, the names, the date and place as pills,
@@ -89,11 +89,15 @@
 .finale__word:first-child { transform-origin: 100% 90%; margin-right: 0.07em; }
 .finale__line { margin-top: calc(var(--f-gap) * 0.7); font-weight: 600; text-wrap: balance; text-shadow: 0 0.06em 0.7em rgba(var(--scrim), 0.9), 0 0 0.3em rgba(var(--scrim), 0.7); }
 .finale__names {
-  margin-top: var(--f-gap); font-size: min(9.2vw, calc(var(--vh) * 5.6), 3.25rem); line-height: 1; white-space: nowrap; color: var(--jasmine);
+  margin-top: var(--f-gap); font-size: min(8.45vw, calc(var(--vh) * 5.15), 3rem); line-height: 1; white-space: nowrap; color: var(--jasmine);
   text-shadow: 0.02em 0.02em 0 var(--f-side), 0.04em 0.04em 0 var(--f-side), 0.07em 0.1em 0.3em rgba(var(--scrim), 0.7);
 }
-.finale__name, .finale__amp { display: inline-block; }
-.finale__amp { color: var(--pink); text-shadow: 0.02em 0.02em 0 #8c1846, 0.04em 0.04em 0 #8c1846, 0.07em 0.1em 0.3em rgba(var(--scrim), 0.7); }
+.finale__name, .finale__weds { display: inline-block; }
+/* "weds": the pink tag of the opening headline again (.hero__weds) */
+.finale__weds {
+  font-size: 0.5em; line-height: 1; letter-spacing: -0.03em; padding: 0.14em 0.36em 0.22em; margin-inline: 0.14em 0.04em; border-radius: 0.36em; vertical-align: 0.2em;
+  background: var(--pink); color: var(--ink); text-shadow: none; box-shadow: 0.09em 0.11em 0 var(--f-side); transform: rotate(-5deg);
+}
 
 .finale__row { position: relative; margin-top: calc(var(--f-gap) * 1.35); display: flex; flex-direction: column; align-items: center; gap: 1.25rem; max-width: 100%; }
 .finale__meta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.5rem 0.6rem; }
@@ -184,11 +188,12 @@ html:not(.js) .finale__act--copy { display: none; }      /* copying needs the sc
 
 /* tall tablets: the phone column with room to breathe, and all three buttons in a row */
 @media (max-aspect-ratio: 85/100) and (min-width: 600px) {
-  .finale { --f-top: calc(var(--vh) * 16); --f-gap: clamp(0.7rem, 1.6vh, 1.2rem); }
+  /* 16vh, or higher on squarer frames: the island grows with the width, and the buttons must end above the lamp on its mast */
+  .finale { --f-top: clamp(calc(var(--nav-h) + 2.25rem), calc(var(--vh) * 90 - 79.5vw - 10.75rem), calc(var(--vh) * 16)); --f-gap: clamp(0.7rem, 1.6vh, 1.2rem); }
   .finale__sign { font-size: min(8.4vw, 4.6rem); }
   .finale__roman { font-size: clamp(2rem, 4.6vw, 2.7rem); }
   .finale__title { font-size: min(13.4vw, 9rem); }
-  .finale__names { font-size: min(6.4vw, 3.5rem); }
+  .finale__names { font-size: min(5.9vw, 3.25rem); }
   .finale__row { gap: calc(var(--f-gap) * 1.2); }
   .finale__actions { flex-wrap: nowrap; }
 }
@@ -209,7 +214,7 @@ html:not(.js) .finale__act--copy { display: none; }      /* copying needs the sc
   .finale__title { font-size: min(8.8vw, calc(var(--vh) * 9.8), 9rem); }
   .finale__say, .finale__line { font-size: clamp(1.0625rem, calc(var(--vh) * 2.6), 1.375rem); }
   .finale__line { line-height: 1.25; }
-  .finale__names { font-size: min(3.4vw, calc(var(--vh) * 4.6), 3.25rem); }
+  .finale__names { font-size: min(3.12vw, calc(var(--vh) * 4.2), 3rem); }
   .finale__btn { min-height: clamp(2.75rem, calc(var(--vh) * 6), 3rem); padding-block: 0.5rem; }
   .finale__pill { min-height: clamp(2.125rem, calc(var(--vh) * 5), 2.5rem); padding-block: 0.3rem; }
 
@@ -269,7 +274,7 @@ html:not(.js) .finale__act--copy { display: none; }      /* copying needs the sc
   html.js:not(.no-webgl) .finale__roman { font-size: clamp(1.35rem, 2.7vw, 2.4rem); }
   html.js:not(.no-webgl) .finale__say, html.js:not(.no-webgl) .finale__line { font-size: clamp(1.0625rem, 1.5vw, 1.375rem); }
   html.js:not(.no-webgl) .finale__title { font-size: min(8.3vw, 19.5vh, 8rem); }
-  html.js:not(.no-webgl) .finale__names { font-size: min(3.3vw, 6.4vh, 3rem); }
+  html.js:not(.no-webgl) .finale__names { font-size: min(3.05vw, 5.9vh, 2.75rem); }
   html.js:not(.no-webgl) .finale__row { margin-top: 0.15rem; }
 }
 @media (min-aspect-ratio: 16/10) and (max-height: 719px) and (min-width: 900px) {
@@ -316,7 +321,7 @@ html:not(.js) .finale__act--copy { display: none; }      /* copying needs the sc
   html.js:not(.no-webgl) .finale__roman { font-size: clamp(1.6rem, 2.7vw, 4.5rem); }
   html.js:not(.no-webgl) .finale__say, html.js:not(.no-webgl) .finale__line { font-size: clamp(1.125rem, 1.5vw, 2.25rem); }
   html.js:not(.no-webgl) .finale__title { font-size: min(8.3vw, 19.5vh); }
-  html.js:not(.no-webgl) .finale__names { font-size: min(3.3vw, 6.4vh); }
+  html.js:not(.no-webgl) .finale__names { font-size: min(3.05vw, 5.9vh); }
   html.js:not(.no-webgl) .finale__row { margin-top: calc(var(--f-hang) - var(--f-top)); gap: clamp(0.7rem, 1.8vh, 1.25rem); }
   html.js:not(.no-webgl) .finale__pill { min-height: 2.45em; padding: 0.35em 1em; }
   html.js:not(.no-webgl) .finale__btn { min-height: max(2.75rem, 2.8em); padding: 0.5em 1.15em 0.5em 0.9em; }
@@ -364,7 +369,7 @@ html.reduced:not(.no-webgl) .finale__beat--until { position: sticky; top: var(--
   :is(html:not(.js), html.no-webgl) .finale { --f-gap: clamp(0.6rem, 1.5vh, 0.9rem); --f-fs: clamp(1.0625rem, 0.5vw + 0.6rem, 1.25rem); }
   :is(html:not(.js), html.no-webgl) .finale__sign { font-size: min(4.2vw, 4rem); }
   :is(html:not(.js), html.no-webgl) .finale__title { font-size: min(7.6vw, 8.5rem); }
-  :is(html:not(.js), html.no-webgl) .finale__names { font-size: min(3.4vw, 3.25rem); }
+  :is(html:not(.js), html.no-webgl) .finale__names { font-size: min(3.12vw, 3rem); }
   :is(html:not(.js), html.no-webgl) .finale__say, :is(html:not(.js), html.no-webgl) .finale__line { font-size: var(--fs-lead); }
   :is(html:not(.js), html.no-webgl) .finale__btn { min-height: 3rem; }
   :is(html:not(.js), html.no-webgl) .finale__pill { min-height: 2.5rem; }

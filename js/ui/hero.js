@@ -3,7 +3,7 @@ export function init(app) {
   const { gsap, reduced, root } = app;
   const one = (k) => document.querySelector(`[data-hero="${k}"]`);
   const names = Array.from(document.querySelectorAll('[data-hero="name"]'));
-  const amp = one('amp'), blessing = one('blessing'), families = one('families'), meta = one('meta'), line0 = one('line'), cue = one('cue'), copy = one('copy');
+  const weds = one('weds'), blessing = one('blessing'), families = one('families'), meta = one('meta'), line0 = one('line'), cue = one('cue'), copy = one('copy');
   const opener = document.getElementById('opener');
   const pills = meta ? Array.from(meta.children) : [];
   const sticker = one('sticker');
@@ -11,7 +11,7 @@ export function init(app) {
 
   if (!reduced && !app.bare) {           // (bare: the curtain is gone already and the visitor is reading this copy)
     gsap.set(names, { yPercent: 118 });
-    gsap.set(amp, { autoAlpha: 0, scale: 0.2, rotate: -40, transformOrigin: '50% 60%' });
+    gsap.set(weds, { autoAlpha: 0, scale: 0.2, rotate: -45, transformOrigin: '50% 60%' });
     gsap.set(soft, { autoAlpha: 0, y: 18 });
     gsap.set(pills, { autoAlpha: 0, scale: 0.6, y: 10 });
     if (sticker) gsap.set(sticker, { autoAlpha: 0, scale: 0, rotate: -120 });
@@ -22,7 +22,7 @@ export function init(app) {
 
   app.on('open', ({ deep }) => {
     if (reduced || deep || !opener) {
-      gsap.set([...names, amp, ...soft, ...pills, sticker].filter(Boolean), { clearProps: 'all' });
+      gsap.set([...names, weds, ...soft, ...pills, sticker].filter(Boolean), { clearProps: 'all' });
       if (opener) gsap.to(opener, { autoAlpha: 0, duration: reduced ? 0.01 : 0.6, ease: 'power2.out', onComplete: finish }); else finish();
       return;
     }
@@ -77,7 +77,7 @@ export function init(app) {
       .to([flame, glow], { opacity: 0, scale: 0.6, duration: 0.36, ease: 'power2.in' }, 0.1)
       .to(blessing, { autoAlpha: 1, y: 0, duration: 0.7 }, 0.34)
       .to(names, { yPercent: 0, duration: 0.95, stagger: 0.1, ease: 'expo.out' }, 0.38)
-      .to(amp, { autoAlpha: 1, scale: 1, rotate: 0, duration: 0.7, ease: 'back.out(2.4)' }, 0.64)
+      .to(weds, { autoAlpha: 1, scale: 1, rotate: -5, duration: 0.7, ease: 'back.out(2.4)' }, 0.64)   // the tag snaps in between the two names, to its resting tilt
       .to(families, { autoAlpha: 1, y: 0, duration: 0.6 }, 0.74)
       .to(pills, { autoAlpha: 1, scale: 1, y: 0, duration: 0.55, ease: 'back.out(2)', stagger: 0.07 }, 0.82)
       .call(finish, null, 1.1)

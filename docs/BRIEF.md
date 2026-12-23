@@ -1,10 +1,10 @@
-# Srinivas & Thapaswini — creative and technical brief (v2: the isometric toy-box)
+# Thapaswini weds Srinivas — creative and technical brief (v2: the isometric toy-box)
 
 Read this whole file before touching anything. It replaces every earlier direction.
 
 ## 0. What this is
 
-A wedding website for **Srinivas Kotha & Thapaswini Kapalavai**: a Telugu wedding in **Vijayawada, Andhra Pradesh**.
+A wedding website for **Thapaswini Kapalavai and Srinivas Kotha**: a Telugu wedding in **Vijayawada, Andhra Pradesh**.
 
 **The facts (names, dates, times, the venue, spellings) are in [CONTENT.md](CONTENT.md), transcribed from the printed
 invitation. That file wins over anything below that still describes the first, guessed programme.** In short: three days
@@ -12,6 +12,8 @@ at Samrajya Resorts, Nunna, Vijayawada. Friday 12 February 2027: Meet & Greet. S
 Sunday 14 (Valentine's Day): Sri Venkateswara Swamy Kalyanothsavam, Reception & Dinner from 6 pm, and the Sumuhurtham at
 2:01 am in the night (the early hours of Monday). The four event stops keep their ids (`sangeet`, `haldi`, `wedding`,
 `reception`) and island art; `sangeet` is now the Meet & Greet and `reception` is Sunday evening.
+
+**The names, in this order everywhere:** the title is "Thapaswini weds Srinivas", with "weds" as the accent of the lockup; in sentences "Thapaswini and Srinivas"; the monogram is T&S; the bride's side first wherever the two stand side by side.
 
 **The owner's words:** "the most gorgeous motion-graphic website with 3D visuals", "a 3D **isometric scrolling** design style", "much more **modern** and gorgeous", "you need to have **motion graphics**", "be much more creative". He rejected the first version for looking traditional (serif type, a realistic dusk scene). He likes the Telugu and wants it kept. "Absolutely no design errors." Guests open it on phones from a WhatsApp link; many are elders.
 
@@ -29,7 +31,7 @@ One continuous **isometric 3D world** sits behind the page: six little islands o
 | 2 `haldi` | Haldi / Pasupu · giant **13** | turmeric `#ffd95e → #ffa82b` | a brass urli of marigolds in a spiral, banana plants, a toranam, turmeric and kumkum bowls, family around the couple |
 | 3 `wedding` | The Wedding · giant **14** | kumkum to coral `#9c0f2c → #ff5a36` | the mandapam, the sacred fire, bride and groom with the **tera** (curtain) between them, talambralu, seven lamps for the seven steps |
 | 4 `reception` | Reception · giant **15** | peacock teal `#0a3436 → #12948a` | a blossom arch over a little stage, a sofa for the newlyweds, a queue of guests, a photographer's flash |
-| 5 `finale` | Arundhati · giant **S&T** | night `#0b082c → #3d1e80` | the couple under the stars, the twin star, **two lamps side by side** where the film began with one |
+| 5 `finale` | Arundhati · giant **T&S** | night `#0b082c → #3d1e80` | the couple under the stars, the twin star, **two lamps side by side** where the film began with one |
 
 The date numerals are architecture: chunky extruded figures in the page's display typeface, as tall as the buildings.
 
@@ -121,7 +123,7 @@ The dev server assembles `src/index.html` + partials on every request to `/`.
 - **Getting there** (cream): Vijayawada by air / rail / from abroad, weather, six places, practical notes. Every fact and number in the partial was verified: keep them exactly.
 - **Questions** (cream): eight native `<details>`.
 - **Finale** copy over the night island, then the footer.
-- **Chrome**: nav bar (S & T mark, date, Menu), full-screen menu, progress.
+- **Chrome**: nav bar (T&S mark, date, Menu), full-screen menu, progress.
 
 ## 6. Verified content — use exactly
 
@@ -129,8 +131,8 @@ The dev server assembles `src/index.html` + partials on every request to `/`.
 |---|---|---|
 | శ్రీరస్తు · శుభమస్తు · అవిఘ్నమస్తు | Srirastu · Subhamastu · Avighnamastu | the traditional card header |
 | వివాహ మహోత్సవ ఆహ్వానము | Vivaha Mahotsava Ahvanamu | "Invitation to the wedding celebration" |
-| చి. శ్రీనివాస్ | Chi. Srinivas | groom, with honorific |
 | చి.ల.సౌ. తపస్విని | Chi.La.Sow. Thapaswini | bride, with honorific |
+| చి. శ్రీనివాస్ | Chi. Srinivas | groom, with honorific |
 | జీలకర్ర బెల్లం | Jeelakarra Bellam | cumin and jaggery at the muhurtham |
 | మాంగల్యధారణ | Mangalya Dharana | tying the mangalasutram, three knots |
 | తలంబ్రాలు | Talambralu | showering turmeric rice |

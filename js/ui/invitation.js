@@ -222,18 +222,18 @@ function initMotion(app, root, countdown) {
 
   /* ---- 2 · the couple: two halves on rails. Scroll is the playhead until they meet; from then on they stay
      joined, and only then (in time, not scrubbed) the ampersand springs onto the seam and the sticker lands ---- */
-  const couple = q('couple'), groom = q('groom'), bride = q('bride'), amp = q('amp');
-  if (couple && groom && bride) {
+  const couple = q('couple'), bride = q('bride'), groom = q('groom'), amp = q('amp');
+  if (couple && bride && groom) {
     if (amp) gsap.set(amp, { scale: 0, rotation: -200 });
     if (note) gsap.set(note, { autoAlpha: 0, scale: 0.3, rotation: -26 });
     const slide = gsap.timeline({ paused: true, defaults: { ease: 'power2.out', duration: 1 } })
-      .fromTo(groom, { xPercent: -40, rotation: -7 }, { xPercent: 0, rotation: 0 }, 0)
-      .fromTo(bride, { xPercent: 40, rotation: 7 }, { xPercent: 0, rotation: 0 }, 0);
+      .fromTo(bride, { xPercent: -40, rotation: -7 }, { xPercent: 0, rotation: 0 }, 0)
+      .fromTo(groom, { xPercent: 40, rotation: 7 }, { xPercent: 0, rotation: 0 }, 0);
     let joined = false;
     let st = null;
     const land = () => {
       slide.kill();
-      gsap.set([groom, bride], { clearProps: 'transform' });
+      gsap.set([bride, groom], { clearProps: 'transform' });
       if (amp) gsap.to(amp, { scale: 1, rotation: 0, duration: 0.75, ease: 'back.out(2.6)', clearProps: 'transform' });
       if (note) gsap.to(note, { autoAlpha: 1, scale: 1, rotation: -4, duration: 0.9, ease: 'back.out(2.4)', delay: 0.22, clearProps: 'transform' });
     };

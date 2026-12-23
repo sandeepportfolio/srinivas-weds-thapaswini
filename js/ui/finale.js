@@ -23,7 +23,7 @@ const BEATS = {
 };
 const RATE_IN = 1.15;    // the fastest a beat may assemble, relative to its natural speed
 const RATE_OUT = 2.6;    // ...and clear the stage
-const MESSAGE = 'Srinivas and Thapaswini are getting married on Sunday, 14 February 2027, at Samrajya Resorts, Nunna, Vijayawada. Here is the invitation:';
+const MESSAGE = 'Thapaswini and Srinivas are getting married on Sunday, 14 February 2027, at Samrajya Resorts, Nunna, Vijayawada. Here is the invitation:';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ramp = (v, a, b) => clamp((v - a) / (b - a));
@@ -119,10 +119,10 @@ function untilTimeline(gsap, el, slide) {
   pop(gsap, tl, words[0], { yPercent: 52, scale: 0.62, rotation: -7 }, { duration: 0.8, ease: 'back.out(2)' }, 0);
   pop(gsap, tl, words.slice(1), { yPercent: 52, scale: 0.62, rotation: 7 }, { duration: 0.8, ease: 'back.out(2)', stagger: 0.1 }, 0.1);
   pop(gsap, tl, one('.finale__line'), { yPercent: 70 }, { duration: 0.5, ease: 'back.out(1.6)' }, 0.3);
-  // the two names close in on the ampersand: a short way on phones, where a longer slide would start off screen
+  // the two names close in on the "weds" tag: a short way on phones, where a longer slide would start off screen
   pop(gsap, tl, names[0], { x: -slide, yPercent: 40 }, { duration: 0.6, ease: 'back.out(1.6)' }, 0.38);
   pop(gsap, tl, names[1], { x: slide, yPercent: 40 }, { duration: 0.6, ease: 'back.out(1.6)' }, 0.38);
-  pop(gsap, tl, one('.finale__amp'), { scale: 0, rotation: -200 }, { duration: 0.7, ease: 'back.out(2.4)' }, 0.48);
+  pop(gsap, tl, one('.finale__weds'), { scale: 0, rotation: -40 }, { duration: 0.7, ease: 'back.out(2.4)' }, 0.48);
   pop(gsap, tl, one('.finale__pill--date'), { scale: 0.3, rotation: -16 }, { duration: 0.55, ease: 'back.out(2)' }, 0.56);
   const strip = one('.finale__roll-strip');
   if (strip) tl.fromTo(strip, { yPercent: 0 }, { yPercent: -75, duration: 0.95, ease: 'back.out(1.3)' }, 0.62);

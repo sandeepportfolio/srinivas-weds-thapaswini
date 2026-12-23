@@ -18,9 +18,20 @@ details, no distances, no phone numbers, no dress rules from the family.
 | Groom's parents | Kotha Venkateswara Rao & Smt. Sudha Rani | కొత్త వెంకటేశ్వర రావు, శ్రీమతి సుధారాణి |
 | Bride's parents | Sri Kapalavai Radha Krishna & Smt. Asha Latha, of Vijayawada | శ్రీ కపలవాయి రాధాకృష్ణ, శ్రీమతి ఆశాలత |
 
-- The big display names on the site stay **Srinivas & Thapaswini** (the owner's own wording, and the site's name).
-  The formal lines in the invitation section use the printed forms: "Chi. Sai Srinivas" and "Chi.La.Sow. Thapaswini",
-  in Telugu చి. సాయి శ్రీనివాస్ and చి.ల.సౌ. తపస్విని.
+- **Order of the names (the owner, 23 December 2026: "reverse the names. It should be Thapaswini weds Srinivas."):
+  the bride comes first everywhere on the site.**
+  - The couple's title is **Thapaswini weds Srinivas**: the big opening headline, the closing signature, the browser
+    title and link preview, and the calendar entry titles ("<Event> · Thapaswini weds Srinivas").
+  - In running sentences: "Thapaswini and Srinivas", "Thapaswini Kapalavai and Srinivas Kotha".
+  - The monogram is **T&S** (navigation, menu, opening curtain, footer, the 3D letters on the closing island, the
+    board on the reception island).
+  - Family names in that order too: Kapalavai · Kotha.
+  - Wherever the two are shown side by side (the invitation's couple panel, lists, labels), the bride's side comes
+    first, then the groom's.
+  - The formal lines in the invitation section keep the printed forms: "Chi.La.Sow. Thapaswini" and
+    "Chi. Sai Srinivas", in Telugu చి.ల.సౌ. తపస్విని and చి. సాయి శ్రీనివాస్.
+  - The old order ("Srinivas & Thapaswini", "Srinivas and Thapaswini", "S&T", "Kotha · Kapalavai") must not survive
+    anywhere a visitor, a screen reader, a search engine or a calendar can read it.
 - Family names: Kotha (కొత్త), Kapalavai (కపలవాయి).
 - Blessing line, unchanged: శ్రీరస్తు · శుభమస్తు · అవిఘ్నమస్తు (Srirasthu, Subhamasthu, Avighnamasthu).
 - Only the two sets of parents are named on the site. Other relatives printed on the card are not.
@@ -91,7 +102,7 @@ with the location text above. The invitation gives start times only; use a two-h
 | Reception & Dinner | 20270214T180000/20270214T200000 |
 | Sumuhurtham (the wedding) | 20270215T020100/20270215T040100 |
 
-Titles: "<Event> · Srinivas & Thapaswini". A stop with several events offers each one (a small list of links), not one
+Titles: "<Event> · Thapaswini weds Srinivas". A stop with several events offers each one (a small list of links), not one
 merged entry.
 
 ## Wording that changes everywhere

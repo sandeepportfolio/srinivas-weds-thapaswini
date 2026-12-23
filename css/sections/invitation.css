@@ -56,7 +56,7 @@ html.no-webgl .invitation { border-top-left-radius: 0; border-top-right-radius: 
   margin-top: 0.42em;
   font-family: var(--font-display); font-weight: 600; font-variation-settings: 'opsz' 72;
   /* on a phone the size follows the screen below 380px (and when the reader's own text size is larger),
-     so "Thapaswini Kapalavai invite" always fits one line and no word is left on a line of its own */
+     so "Srinivas Kotha invite you" always fits one line and no word is left on a line of its own */
   font-size: clamp(1.4rem, 7.15vw, 1.7rem); line-height: 1.3; letter-spacing: -0.035em;
   color: var(--ink); text-wrap: balance;
 }
@@ -65,10 +65,10 @@ html.no-webgl .invitation { border-top-left-radius: 0; border-top-right-radius: 
 @media (min-width: 600px) { .inv-say__text { font-size: clamp(1.7rem, 4.3vw, calc(var(--u) * 3.87)); line-height: 1.24; } }
 .inv-chip { display: inline-block; white-space: nowrap; font-weight: 800; letter-spacing: -0.045em; line-height: 1; padding: 0.06em 0.26em 0.12em; margin-inline: -0.05em; border-radius: 0.3em; color: var(--ink); }
 /* on a phone the two names stack, so they lean the same way and their facing edges stay apart;
-   from 600px they sit on different parts of two lines and lean against each other */
-.inv-chip--a { background: var(--turmeric); transform: rotate(-1.6deg); }
-.inv-chip--b { background: var(--pink); transform: rotate(-1.2deg); }
-@media (min-width: 600px) { .inv-chip--b { transform: rotate(1.3deg); } }
+   from 600px the pair is one unbroken line, and they lean against each other */
+.inv-chip--b { background: var(--pink); transform: rotate(-1.2deg); }       /* the bride, named first */
+.inv-chip--a { background: var(--turmeric); transform: rotate(-1.6deg); }  /* the groom */
+@media (min-width: 600px) { .inv-say__names { display: inline-block; white-space: nowrap; } .inv-chip--a { transform: rotate(1.3deg); } }
 /* the date under a stroke of highlighter; the two pieces overlap so the stroke reads as one when they share a line */
 .inv-say__mark { position: relative; z-index: 0; display: inline-block; white-space: nowrap; }
 .inv-say__mark::before { content: ''; position: absolute; z-index: -1; left: -0.13em; right: -0.13em; top: 62%; height: 32%; border-radius: 0.08em; background: #ffadcf; transform-origin: 0 50%; transform: scaleX(var(--mark, 1)); }
@@ -93,7 +93,6 @@ html.no-webgl .invitation { border-top-left-radius: 0; border-top-right-radius: 
 @media (orientation: landscape) and (min-width: 640px) and (max-width: 899px) {
   .inv-say__more { max-width: calc(100% - var(--note-w) - 2.75rem); }
   .invitation { --note-w: clamp(13.5rem, 30%, 16rem); }
-  .inv-couple { --note-lap: 0.5rem; }
   .inv-note__punch { font-size: 1.45rem; }
 }
 @media (min-width: 900px) {
@@ -104,9 +103,9 @@ html.no-webgl .invitation { border-top-left-radius: 0; border-top-right-radius: 
 /* ---------- 2 · the couple in Telugu ---------- */
 .inv-couple { --amp: clamp(3.9rem, 7.4vw, calc(var(--u) * 5.75)); --note-lap: clamp(1.6rem, 3.4vw, 2.75rem); position: relative; margin-top: max(var(--inv-gap), 9.75rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
 .inv-couple__half { display: grid; justify-items: start; align-content: center; padding: clamp(1.35rem, 3vw, calc(var(--u) * 2.4)) clamp(1.25rem, 3.2vw, calc(var(--u) * 2.75)); color: var(--ink); }
-.inv-couple__half--groom { background: var(--turmeric); border-radius: 2rem 2rem 0.6rem 0.6rem; }
-@media (max-width: 599px) { .inv-couple { --note-lap: 1rem; } .inv-couple__half--groom { padding-top: 3.6rem; } }  /* room for the sticker's corner */
-.inv-couple__half--bride { background: var(--pink); border-radius: 0.6rem 0.6rem 2rem 2rem; }
+.inv-couple__half--bride { background: var(--pink); border-radius: 2rem 2rem 0.6rem 0.6rem; }  /* first: on top, or on the left */
+@media (max-width: 599px) { .inv-couple { --note-lap: 1rem; } .inv-couple__half--bride { padding-top: 3.6rem; } }  /* room for the sticker's corner */
+.inv-couple__half--groom { background: var(--turmeric); border-radius: 0.6rem 0.6rem 2rem 2rem; }
 .inv-couple__role { display: inline-flex; align-items: center; min-height: 1.9rem; padding: 0.3rem 0.8rem; border-radius: var(--radius-pill); background: var(--ink); color: var(--jasmine); font-size: calc(var(--u) * 0.875); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1; }
 .inv-couple__te { margin-top: 0.55rem; font-size: 10vw; font-weight: 700; line-height: 1.3; white-space: nowrap; }
 @media (min-width: 600px) { .inv-couple__te { font-size: 11vw; } }  /* stacked on a tablet: the names fill their bars */
@@ -118,23 +117,23 @@ html.no-webgl .invitation { border-top-left-radius: 0; border-top-right-radius: 
 .inv-couple__elders-te { font-size: var(--fs-body); line-height: 1.5; }
 .inv-couple__elders > span, .inv-couple__elders-te > span { display: inline-block; }
 @media (max-width: 599px) { .inv-couple__elders-te > span { display: block; } }
-.inv-couple__amp { position: absolute; z-index: 2; right: clamp(1.25rem, 6vw, 3rem); top: 50%; width: var(--amp); height: var(--amp); margin-top: calc(var(--amp) / -2); display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--pink); box-shadow: 0 0 0 0.4rem var(--bg); }
+/* stacked, the ampersand hangs from the first row (its grid area), so it sits on the seam however tall each half is */
+.inv-couple__amp { position: absolute; z-index: 2; grid-area: 1 / 1 / 2 / 2; right: clamp(1.25rem, 6vw, 3rem); top: 100%; width: var(--amp); height: var(--amp); margin-top: calc(var(--amp) / -2 + 0.2rem); display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--pink); box-shadow: 0 0 0 0.4rem var(--bg); }
 .inv-couple__amp span { display: block; font-family: var(--font-display); font-weight: 800; font-size: calc(var(--amp) * 0.62); line-height: 1; margin-top: -0.08em; animation: inv-sway 4.2s var(--ease-in-out) infinite alternate; }
 @keyframes inv-sway { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
 /* side by side: desktops, and any phone or tablet held sideways */
 @media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
-  .inv-couple { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: var(--inv-gap); }
+  .inv-couple { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin-top: var(--inv-gap); --note-lap: 0.6rem; }
   .inv-couple__half { padding-top: 3rem; }  /* the role pills sit clear of the sticker's corner */
-  .inv-couple__half--groom { border-radius: 2rem 0.6rem 0.6rem 2rem; }
-  .inv-couple__half--bride { border-radius: 0.6rem 2rem 2rem 0.6rem; padding-left: calc(var(--amp) / 2 + 1rem); }
+  .inv-couple__half--bride { border-radius: 2rem 0.6rem 0.6rem 2rem; }
+  .inv-couple__half--groom { border-radius: 0.6rem 2rem 2rem 0.6rem; padding-left: calc(var(--amp) / 2 + 1rem); }
   .inv-couple__te { font-size: 4.3vw; }
-  .inv-couple__amp { right: auto; left: 50%; margin-left: calc(var(--amp) / -2); top: 40%; }
+  .inv-couple__amp { grid-area: auto; right: auto; left: 50%; margin: calc(var(--amp) / -2) 0 0 calc(var(--amp) / -2); top: 40%; }
 }
 @media (min-width: 900px) {
-  .inv-couple { --note-lap: 0.6rem; }
   .inv-couple__half { align-content: start; padding-top: calc(var(--u) * 2.75); }
-  .inv-couple__half--groom { border-radius: 2.5rem 0.75rem 0.75rem 2.5rem; }
-  .inv-couple__half--bride { border-radius: 0.75rem 2.5rem 2.5rem 0.75rem; padding-left: calc(var(--amp) / 2 + 1.5rem); }
+  .inv-couple__half--bride { border-radius: 2.5rem 0.75rem 0.75rem 2.5rem; }
+  .inv-couple__half--groom { border-radius: 0.75rem 2.5rem 2.5rem 0.75rem; padding-left: calc(var(--amp) / 2 + 1.5rem); }
   .inv-couple__te { font-size: min(4.45vw, var(--u) * 4); }
 }
 

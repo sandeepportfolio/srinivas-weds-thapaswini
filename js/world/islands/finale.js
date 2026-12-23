@@ -8,7 +8,7 @@
 //
 // Motion, in three layers:
 //   assembly  — plays from the bottom up as the section slides over the page before it: the dock, one lamp, then the
-//               second, a muggu that draws itself, the couple, the plinth, S / & / T dropping one by one, the masts and
+//               second, a muggu that draws itself, the couple, the plinth, T / & / S dropping one by one, the masts and
 //               their strings unrolling, and last the sky filling with stars from the horizon upward
 //   the show  — tied to the pinned scroll: two sparks leave the two flames and climb in a double helix to the twin
 //               star (Vasishtha and Arundhati), the pair flares, and the light comes back down: the mast lantern,
@@ -228,13 +228,14 @@ export default {
     /* ---------------------------------------------------------------- the monogram on its stepped plinth, along the back */
     const MZ = -4.9, MY = FLOOR + 0.5;
     const sign = (c) => window.__content?.label(c, true) ?? c;   // admin override (docs/ADMIN.md): the couple's initials
-    const sT = letter(sign('S'), 4.4, 1.3, PAL.cream, PAL.pink), aT = letter(sign('&'), 2.7, 0.95, PAL.blush, PAL.rani), tT = letter(sign('T'), 4.4, 1.3, PAL.cream, PAL.pink);
-    // an open lockup: every letter stands clear of its neighbours, and the S clear of the mast behind it
-    const X0 = -5.2, xS = X0 - sT.userData.ink[0], xA = xS + sT.userData.ink[1] + 1.0 - aT.userData.ink[0], xT = xA + aT.userData.ink[1] + 0.62 - tT.userData.ink[0], X1 = xT + tT.userData.ink[1];
+    const tT = letter(sign('T'), 4.4, 1.3, PAL.cream, PAL.pink), aT = letter(sign('&'), 2.7, 0.95, PAL.blush, PAL.rani), sT = letter(sign('S'), 4.4, 1.3, PAL.cream, PAL.pink);
+    // an open lockup: every letter stands clear of its neighbours, and the T clear of the mast behind it. The gap after the T is
+    // measured from its bar; the thin stem below already leaves the ampersand air, so that gap is the smaller of the two
+    const X0 = -5.04, xT = X0 - tT.userData.ink[0], xA = xT + tT.userData.ink[1] + 0.5 - aT.userData.ink[0], xS = xA + aT.userData.ink[1] + 0.8 - sT.userData.ink[0], X1 = xS + sT.userData.ink[1];
     const PCX = (X0 + X1) / 2, PW = X1 - X0 + 0.8;
     g.add(ch.pop(at(box(PW + 0.8, 0.24, 3.3, '#4a2cb0', 0.1), PCX, FLOOR, MZ + 0.35), 0.45, { dur: 0.09 }));
     g.add(ch.rise(at(box(PW, 0.5, 2.3, '#6d48e6', 0.12), PCX, FLOOR, MZ), 0.47, { dur: 0.09 }));
-    [[sT, xS, MZ, 0.55], [aT, xA, MZ + 0.6, 0.63], [tT, xT, MZ, 0.71]].forEach(([t, x, z, when]) => g.add(ch.drop(at(group(t), x, MY, z), when, { from: 8, dur: 0.15 })));
+    [[tT, xT, MZ, 0.55], [aT, xA, MZ + 0.6, 0.63], [sT, xS, MZ, 0.71]].forEach(([t, x, z, when]) => g.add(ch.drop(at(group(t), x, MY, z), when, { from: 8, dur: 0.15 })));
     // garlands along the plinth
     const gars = [0, 1, 2].map((i) => { const x0 = PCX - PW / 2 + 0.3 + (i * (PW - 0.6)) / 3, x1 = x0 + (PW - 0.6) / 3; const gar = tk.garland(new THREE.Vector3(x0, MY - 0.03, MZ + 1.2), new THREE.Vector3(x1, MY - 0.03, MZ + 1.2), { n: 12, r: 0.12, sag: 0.42, colors: [PAL.marigold, PAL.turmeric, PAL.white], every: 4 }); g.add(ch.pop(gar, 0.76 + i * 0.012, { dur: 0.08 })); return gar; });
 
@@ -564,8 +565,8 @@ export default {
         const bow = clamp((W - 0.59) / 0.1);                                     // (the ampersand only ever sways: turned edge-on it would stop reading as "&")
         aT.position.y = 0.16 + Math.sin(time * 1.4) * 0.1 + Math.sin(Math.PI * bow) * 0.6;
         aT.rotation.y = Math.sin(time * 0.7) * 0.16 + Math.sin(TAU * bow) * 0.4;
-        sT.position.y = Math.sin(Math.PI * clamp((W - 0.56) / 0.1)) * 0.6;
-        tT.position.y = Math.sin(Math.PI * clamp((W - 0.62) / 0.1)) * 0.6;
+        tT.position.y = Math.sin(Math.PI * clamp((W - 0.56) / 0.1)) * 0.6;
+        sT.position.y = Math.sin(Math.PI * clamp((W - 0.62) / 0.1)) * 0.6;
         for (let i = 0; i < gars.length; i++) gars[i].userData.sway(time, 0.05);
       },
     };

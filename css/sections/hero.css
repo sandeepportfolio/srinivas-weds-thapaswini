@@ -36,10 +36,14 @@ html.js.opened .opener { display: none; }
 .hero__blessing i { font-style: normal; opacity: 0.55; padding-inline: 0.25em; }
 .hero__names { --fs: min(var(--fs-names), 19vh); font-size: var(--fs); margin-top: clamp(0.5rem, 1.6vh, 1.1rem); display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap; }
 .hero__mask { display: block; overflow: hidden; padding: 0.06em 0.06em 0.2em 0.02em; margin: -0.06em -0.06em -0.2em -0.02em; }
-.hero__mask:first-of-type { display: inline-block; }
 .hero__name { display: block; }
-.hero__row { display: flex; align-items: baseline; gap: 0.16em; }
-.hero__amp { display: inline-block; }
+/* the second line is set to the width of the first: "weds" is a pink tag that fills exactly what Srinivas leaves free,
+   so the block stays 4.61em x 1.8em (js/world/islands/hero.js frames the island around those numbers) */
+.hero__row { display: flex; align-self: stretch; align-items: baseline; justify-content: space-between; }
+.hero__weds {
+  display: inline-block; font-size: 0.41em; line-height: 1; letter-spacing: -0.035em; padding: 0.14em 0.36em 0.22em; margin-block: -0.6em; border-radius: 0.36em;
+  background: var(--pink); color: var(--ink); box-shadow: 0.09em 0.11em 0 var(--rani); transform: rotate(-5deg); position: relative; top: -0.24em;
+}
 .hero__families { margin-top: clamp(0.9rem, 2.2vh, 1.4rem); color: var(--fg); letter-spacing: 0.3em; font-size: clamp(0.75rem, 0.62rem + 0.35vw, 0.875rem); opacity: 0.9; }
 .hero__families i { font-style: normal; opacity: 0.5; padding-inline: 0.6em; }
 .hero__meta { margin-top: clamp(1rem, 2.6vh, 1.6rem); display: flex; flex-wrap: wrap; gap: 0.5rem; }
