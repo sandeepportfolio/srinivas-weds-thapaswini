@@ -582,10 +582,11 @@ function createWorld(ctx, first = 0) {
   const themeNow = {};
   colorKeys.forEach((k) => { themeNow[k] = new THREE.Color(); });
   // The three grounds go round the colour wheel, the short way, so nothing turns grey between two strong colours. From the
-  // wedding's red to the reception's teal there is no good short way: that crossing goes through the violet the page began with.
+  // wedding's red to the reception's teal every way round passes colours that belong to neither: there the light goes down
+  // instead, the red darkens to an ember (EMBER), and out of that dark the teal opens.
   // The lights are mixed as light is.
   const HUED = new Set(['top', 'bottom', 'glow']), ha = {}, hb = {};
-  const DUSK = { top: new THREE.Color('#4a1f8c'), bottom: new THREE.Color('#7b35b9'), glow: new THREE.Color('#ff7aa8') };
+  const EMBER = { top: new THREE.Color('#2e0b17'), bottom: new THREE.Color('#4a1a24'), glow: new THREE.Color('#7a3a3a') };
   function turnHue(out, from, to, w) {
     from.getHSL(ha, THREE.SRGBColorSpace); to.getHSL(hb, THREE.SRGBColorSpace);
     const turn = ((hb.h - ha.h + 1.5) % 1) - 0.5;
@@ -598,8 +599,8 @@ function createWorld(ctx, first = 0) {
       if (w <= 0) continue;
       if (!HUED.has(key)) out.lerp(b.colors[c], w);
       else if (a.id !== 'wedding' || a === b) turnHue(out, a.colors[c], b.colors[c], w);
-      else if (w < 0.5) turnHue(out, a.colors[c], DUSK[key], w * 2);
-      else turnHue(out, DUSK[key], b.colors[c], w * 2 - 1);
+      else if (w < 0.5) turnHue(out, a.colors[c], EMBER[key], w * 2);
+      else out.copy(EMBER[key]).lerp(b.colors[c], w * 2 - 1);
     }
     numKeys.forEach((k) => { themeNow[k] = lerp(a.theme[k], b.theme[k], w); });
   }

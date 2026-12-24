@@ -278,6 +278,16 @@ async function boot() {
     measureAll();
     if (app.lenis) app.lenis.resize();   // (it would hold the page to the old length for a moment)
     if (kept) { placedY = Math.min(journey.yOf(kept), Math.max(0, journey.pageHeight - viewH)); app.scrollTo(placedY, { immediate: true }); ScrollTrigger.update(); }
+    drawNow();
+  }
+  /** The canvas was emptied by its new size: the picture is back in it before the browser paints. */
+  function drawNow() {
+    if (!app.film || !filmLive || !app.started || reduced) return;
+    const s = journey.sample(window.scrollY);
+    if (s.covered) return;
+    app.film.activeIndex = s.index;
+    // twice: an island places itself for the new shape in its first frame, and the camera follows in the second
+    for (let i = 0; i < 2; i++) app.film.render(s, app.time, 0.0001, 16, 0);
   }
   let resizeTimer = 0;
   window.addEventListener('resize', () => {
@@ -424,6 +434,7 @@ async function boot() {
   let framesDrawn = 0;
   let lastY = -1;
   let relieved = false;
+  let turn = 0, owed = 0;              // frames left out while the canvas is covered, and the time they stood for
   app.on('redraw', () => { needsStill = true; behind = true; });
 
   // Everything that has to be read from the page is read here, once, before anything has been written in this frame (the
@@ -464,6 +475,8 @@ async function boot() {
     }
     // (closer to its edge the picture is kept up to date, but only while the page is moving)
     if (sample.covered && framesDrawn > 2 && !arrived && now() - lastMove > 400) return;
+    // (and until that edge is close, every third frame will do)
+    if (sample.covered && !sample.near && framesDrawn > 2 && !arrived && !reduced && ++turn % 3) { owed = Math.min(0.1, owed + dt); return; }
 
     if (reduced) {
       // no camera travel, no ambient motion: one composed still per chapter, plus the colour veil
@@ -478,9 +491,10 @@ async function boot() {
     // until something changes, and the opener has the main thread to itself.
     if (!app.started && framesDrawn >= 2 && !behind) return;
     behind = false;
-    if (app.started && !app.paused) app.time += dt;
+    const step = dt + owed; owed = 0;
+    if (app.started && !app.paused) app.time += step;
     const vel = app.lenis ? app.lenis.velocity / Math.max(1, viewH) * 60 : 0;
-    app.film.render(sample, app.time, app.paused ? 0.0001 : dt, deltaMs, vel);
+    app.film.render(sample, app.time, app.paused ? 0.0001 : step, deltaMs, vel);
     // two frames put the whole first island on the GPU (phones refresh the shadow map on the second)
     if (++framesDrawn === 2) { firstFrame(); app.film.stage.drawn(gpuPatience()).then(gpuDone); }
   };

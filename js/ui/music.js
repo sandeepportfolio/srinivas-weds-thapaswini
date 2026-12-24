@@ -15,6 +15,8 @@ const LEVEL = 0.6;              // a gentle background (the file itself is maste
 const FADE = { start: 1.5, toggle: 0.4, loop: 1.2 };   // seconds
 const KEY = 'wedding-music';
 const HINT_MS = 6000;
+// keys that only move through the page (like a scroll) or do nothing by themselves: they never start the music
+const SILENT_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Escape', 'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock']);
 
 export function init(app) {
   const btn = document.getElementById('music-toggle');
@@ -40,7 +42,6 @@ export function init(app) {
     for (const b of buttons) {
       b.dataset.music = state;
       b.setAttribute('aria-pressed', String(on));
-      b.setAttribute('aria-label', on ? 'Turn music off' : 'Turn music on');
     }
     if (early) { early.dataset.music = state; early.setAttribute('aria-pressed', String(state !== 'off')); }
     if (state !== 'wait') btn.classList.remove('is-hinting');
@@ -135,7 +136,7 @@ export function init(app) {
     if (e.type === 'touchstart') { sx = e.touches[0].clientX; sy = e.touches[0].clientY; return; }
     if (e.type === 'touchend') { const t = e.changedTouches[0]; if (Math.hypot(t.clientX - sx, t.clientY - sy) > 10) return; }
     if (e.type === 'pointerup' && e.button > 0) return;
-    if (e.type === 'keydown' && (e.ctrlKey || e.metaKey || e.altKey || ['Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key))) return;
+    if (e.type === 'keydown' && (e.ctrlKey || e.metaKey || e.altKey || SILENT_KEYS.has(e.key))) return;
     if (!open) { tapped = true; return; }
     play(FADE.start);
   }

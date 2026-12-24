@@ -143,7 +143,9 @@ export function createStage({ canvas, quality }) {
   let slowFrames = 0;
   let emaMs = 16, dev = 0;
 
+  let snap = false;         // the next frame stands where it should at once, instead of gliding there
   function resize(w, h) {
+    snap = true;
     size.w = Math.max(1, Math.round(w));
     size.h = Math.max(1, Math.round(h));
     size.aspect = size.w / size.h;
@@ -187,6 +189,7 @@ export function createStage({ canvas, quality }) {
     pointer.y = damp(pointer.y, pointer.ty, 3.2, dt);
     shift.x = damp(shift.x, shift.tx, 4, dt);
     shift.y = damp(shift.y, shift.ty, 4, dt);
+    if (snap) { snap = false; shift.x = shift.tx; shift.y = shift.ty; }
 
     _dir.subVectors(rig.target, rig.pos).normalize();
     _right.crossVectors(_dir, THREE.Object3D.DEFAULT_UP).normalize();

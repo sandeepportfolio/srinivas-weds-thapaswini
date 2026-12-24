@@ -75,9 +75,10 @@ export function createJourney({ chapters }) {
     // is the canvas completely hidden behind an opaque editorial section?
     // `deep`: and will be for another whole screen in either direction. A phone scrolls the page before it runs any script, so
     // the canvas has to be drawing again well before the edge of the page above it comes into view.
-    let covered = false, deep = false;
-    for (const [t, b] of opaque) { if (t <= y + 1 && b >= y + vh - 1) { covered = true; deep = t <= y - vh && b >= y + 2 * vh; break; } }
-    return { s, index, id: c.id, progress, hold, veil, veilDir, covered, deep, y, units: y / Math.max(1, vh), groundBefore: c.groundBefore, groundAfter: c.groundAfter };
+    // `near`: the edge is within a third of a screen.
+    let covered = false, deep = false, near = false;
+    for (const [t, b] of opaque) { if (t <= y + 1 && b >= y + vh - 1) { covered = true; deep = t <= y - vh && b >= y + 2 * vh; near = t > y - vh * 0.35 || b < y + vh * 1.35; break; } }
+    return { s, index, id: c.id, progress, hold, veil, veilDir, covered, deep, near, y, units: y / Math.max(1, vh), groundBefore: c.groundBefore, groundAfter: c.groundAfter };
   }
 
   /** Scroll position at which chapter `id` is at progress p (for nav links / tests). */
