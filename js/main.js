@@ -1,7 +1,10 @@
 // Boot. The film (the WebGL world) and the page are prepared side by side, and the curtain parts on a page that is complete:
 // every section initialised and measured, every island built, compiled and drawn once out of sight. So nothing is made
 // while the visitor scrolls. All of it runs in short slices, so the opener keeps moving; and there is a limit to the wait
-// (EXTRA): on a very slow device the curtain parts anyway and the rest follows in tiny slices while the page is at rest.
+// (EXTRA): on a very slow device the curtain may part anyway and the rest follows in tiny slices while the page is at rest.
+// The curtain does not part by itself: once all this is so, it offers "Open the invitation" and waits, without a limit, for
+// the guest's tap, which starts the music too (js/ui/hero.js, js/ui/music.js). What is left to prepare goes on behind it.
+//   ?skipintro   no curtain        ?autoopen   the curtain parts by itself (automated checks); in both the music waits for a tap
 // Everything here is progressive enhancement: the HTML and CSS already show the whole invitation.
 import { gsap, ScrollTrigger, SplitText } from './lib/gsap.js';
 import Lenis from './lib/lenis.js';
@@ -51,12 +54,14 @@ const BELOW = ['invitation', 'events', 'travel', 'finale'];       // below the f
 
 // Events that happen once (or describe a lasting state). A listener that subscribes afterwards, such as a section
 // initialised late, is still told, with the same payload.
-const STICKY = new Set(['open', 'opened', 'part', 'film-on', 'built', 'nowebgl', 'chapter']);
+const STICKY = new Set(['open', 'opened', 'offer', 'part', 'film-on', 'built', 'nowebgl', 'chapter']);
 
 const app = {
   gsap, ScrollTrigger, SplitText, quality, reduced, root, params,
   lenis: null, film: null, journey: null,
   bare: false,                         // the visitor has been reading the plain page: no opener, and nothing in view is hidden again
+  gate: false,                         // the curtain waits for the guest's tap
+  curtain: 'open',                     // with the gate: 'shut' → 'waiting' (the button is offered) → 'open' (tapped, or gone some other way)
   time: 0, started: false, paused: false, filmOn: false,
   listeners: {}, sticky: {},
   on(evt, fn) {
@@ -167,6 +172,38 @@ const breathe = (() => {
   return (f) => { q.push(f); c.port2.postMessage(0); };
 })();
 
+/**
+ * While the curtain waits for the guest the page behind it is out of reach: inert, and it does not scroll. It is handed
+ * over the moment the curtain is opened, or goes any other way (the stylesheet's failsafe, a failed boot).
+ */
+let held = [], unguard = () => {};
+function shut(landing) {
+  app.curtain = 'shut';
+  held = Array.from(document.body.children).filter((el) => el.id !== 'opener' && el.tagName !== 'SCRIPT' && el.getAttribute('aria-hidden') !== 'true' && !el.inert);
+  held.forEach((el) => { el.inert = true; });
+  const opener = document.getElementById('opener');
+  opener.classList.add('is-shut');       // (css: touch-action)
+  // Kept from Lenis and from the browser. (Not with lenis.stop() or overflow: hidden, which would take the scrollbar away
+  // and change the width the page is measured at.)
+  const still = (e) => { if (!e.ctrlKey) { e.preventDefault(); e.stopPropagation(); } };
+  opener.addEventListener('wheel', still, { passive: false });
+  const SCROLL_KEYS = new Set([' ', 'PageDown', 'PageUp', 'End', 'Home', 'ArrowDown', 'ArrowUp']);
+  const keys = (e) => { if (SCROLL_KEYS.has(e.key) && !(e.target.closest && e.target.closest('button'))) e.preventDefault(); };
+  window.addEventListener('keydown', keys);
+  // the scrollbar itself can still be dragged (a link to a section keeps its own place, see boot)
+  const back = () => { if (!landing && window.scrollY) window.scrollTo(0, 0); };
+  window.addEventListener('scroll', back, { passive: true });
+  opener.addEventListener('animationend', (e) => { if (e.target === opener) lift(); });   // the failsafe has dropped it
+  unguard = () => { opener.classList.remove('is-shut'); opener.removeEventListener('wheel', still); window.removeEventListener('keydown', keys); window.removeEventListener('scroll', back); };
+}
+function lift() {
+  app.curtain = 'open';
+  held.forEach((el) => { el.inert = false; });
+  held = [];
+  unguard();
+}
+app.on('part', lift).on('opened', lift);
+
 async function boot() {
   root.classList.toggle('reduced', reduced);
   if (!wantFilm) root.classList.add('no-webgl');
@@ -184,8 +221,11 @@ async function boot() {
   const jumpParam = params.get('y');
   const bare = app.bare = curtainGone();
   const deep = !!hashEl || !!jumpParam || params.has('skipintro') || bare;
+  app.gate = !bare && !params.has('skipintro') && !params.has('autoopen');
+  if (app.gate) shut(!!hashEl || !!jumpParam);
   // From here on this script opens the page in good time by itself: the stylesheet's failsafe only has to cover for it
-  // failing altogether, and must not go off while the first island is being built.
+  // failing altogether, and must not go off while the first island is being built. (Once the curtain offers its button and
+  // waits for the guest, js/ui/hero.js takes the failsafe off.)
   if (!bare) document.getElementById('opener').style.animationDelay = `${Math.round(FILM_CAP + 8000)}ms`;
 
   // ---------- smooth scroll ----------
@@ -270,7 +310,10 @@ async function boot() {
   }, { passive: true });
 
   // ---------- the film: fetched, built and compiled while the page gets ready below ----------
-  let filmOnAt = 0;
+  let filmOnAt = 0, partedAt = 0;
+  app.on('part', () => { partedAt = now(); });
+  /** Nobody can see the film yet: it is not on, or the curtain in front of it is still waiting for the guest. */
+  const unseen = () => !app.filmOn || app.curtain !== 'open';
   let filmLive = false;                // its shaders are compiled: frames can be drawn without stalling
   let firstFrame;                      // the first frames have been handed to the GPU...
   const firstFramePromise = new Promise((r) => { firstFrame = () => { if (!firstFrame.done) { firstFrame.done = true; mark('first-frame'); r(); } }; });
@@ -338,8 +381,8 @@ async function boot() {
   });
 
   /**
-   * The rest of the world, once the first view has been asked for. Behind the curtain it is done as fast as it goes. If
-   * the curtain has parted already (EXTRA), what is left waits until the page is at rest, or a page section hides the film, and
+   * The rest of the world, once the first view has been asked for. Behind the curtain it is done as fast as it goes, for as
+   * long as the guest leaves it closed. If the curtain has parted already (EXTRA), what is left waits until the page is at rest, or a page section hides the film, and
    * goes on in slices too short to be felt; only an island that is missing on screen is worked on at any time.
    */
   let lastMove = -1e9, touching = false, hidden = false;
@@ -347,28 +390,28 @@ async function boot() {
     await Promise.race([lazy.settled, wait(bare ? 0 : 1500)]);      // (the page's own sections first: they are needed first)
     const t0 = now();
     const pace = () => {
-      if (!app.filmOn) return { budget: 14, hold: 0 };
+      if (unseen()) return { budget: 14, hold: 0 };
       if (film.wanted()) return { budget: 14, hold: 0, gentle: true, brisk: true };      // a bare floor on screen is worse than a slow frame
-      const rest = !touching && now() - lastMove > 300 && now() - filmOnAt > 1500;
+      const rest = !touching && now() - lastMove > 300 && now() - Math.max(filmOnAt, partedAt) > 1500;
       return { budget: 4, hold: rest || hidden ? 0 : 120, gentle: true };
     };
     const all = await film.complete(pace);
     if (!all || app.film !== film) return whole();
     measure('furnish', t0);
-    if (!app.filmOn && !reduced) {
+    if (unseen() && !reduced) {
       // How heavy is a frame here? Two whole ones, finished by the GPU, say so; the picture's quality is settled on that,
       // before anyone has seen it (engine/stage.js).
       await film.stage.drawn(1500);
-      if (!app.filmOn && app.film === film) {
+      if (unseen() && app.film === film) {
         const t = now(), s = journey.sample();
         for (let i = 0; i < 2; i++) film.render(s, app.time, 1 / 60, 16, 0);
         await film.stage.drawn(1000);
-        if (!app.filmOn) film.stage.judge((now() - t) / 2);
+        if (unseen()) film.stage.judge((now() - t) / 2);
       }
     }
     needsStill = true; behind = true;
     // two frames of the first view again, and then the curtain may part
-    if (!app.filmOn) {
+    if (unseen()) {
       await new Promise((r) => { let k = 0; const f = () => { behind = true; if (++k > 2) { gsap.ticker.remove(f); r(); } }; gsap.ticker.add(f); });
       await film.stage.drawn(1000);
     }
@@ -462,7 +505,7 @@ async function boot() {
   function refreshWhenQuiet() {
     clearTimeout(refreshTimer);
     if (phase === 'boot') return;
-    if (phase === 'opening' || touching || now() - lastMove < 400) { refreshTimer = setTimeout(refreshWhenQuiet, 220); return; }
+    if ((phase === 'opening' && app.curtain !== 'waiting') || touching || now() - lastMove < 400) { refreshTimer = setTimeout(refreshWhenQuiet, 220); return; }
     if (Math.abs(document.documentElement.scrollHeight - journey.pageHeight) > 1) measureAll();
   }
   window.addEventListener('touchstart', () => { touching = true; }, { passive: true });
@@ -573,7 +616,7 @@ async function boot() {
     // until the page has been open for a moment, or until the visitor moves.
     let until = Infinity;
     const stay = () => { if (now() < until) land(); else leave(); };
-    const leave = () => { gsap.ticker.remove(stay); MOVES.forEach((evt) => window.removeEventListener(evt, leave, true)); };
+    const leave = () => { if (app.curtain !== 'open') return; gsap.ticker.remove(stay); MOVES.forEach((evt) => window.removeEventListener(evt, leave, true)); };
     const MOVES = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
     MOVES.forEach((evt) => window.addEventListener(evt, leave, { capture: true, passive: true }));
     gsap.ticker.add(stay);
@@ -603,6 +646,7 @@ async function boot() {
   showFilm();
   mark('open');
   app.on('opened', () => { mark('opened'); phase = 'open'; });
+  if (app.gate && curtainGone()) lift();
   app.emit('open', { deep: deep || curtainGone() });   // (never bring a curtain back that the visitor has seen go)
   // test hooks (ready: the opening has played, every section is initialised and measured, the world is complete and on screen)
   app.jump = (yy) => { lazy.all(); app.scrollTo(yy, { immediate: true }); ScrollTrigger.update(); };
@@ -613,6 +657,7 @@ async function boot() {
 boot().catch((e) => {
   console.error(e);
   // never leave the visitor behind the curtain
+  lift();
   root.classList.remove('anim');
   root.classList.add('opened', 'no-webgl', 'film-on');
   window.__ready = true;

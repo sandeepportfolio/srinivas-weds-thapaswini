@@ -38,8 +38,14 @@ details, no distances, no phone numbers, no dress rules from the family.
     (the sentence and the parents' names).
 - **Music**: "Add traditional Telugu wedding music, but make sure it can be toggled off." One instrumental track in
   the traditional nadaswaram-and-thavil style (assets/music.mp3), played softly on a loop, with an always-visible
-  switch to turn it off and on; the choice is remembered. Browsers only allow sound after a tap, so it starts on the
-  guest's first tap or key press, never before.
+  switch to turn it off and on; the choice is remembered.
+  - **On by default** (owner, 24 December 2026: "Music should be on by default"). Browsers, phones above all, allow
+    sound only after a tap. So the opening curtain waits for ONE tap: a button "Open the invitation". That tap parts
+    the curtain and starts the music in the same gesture, so every guest hears it without looking for a switch.
+    Beside the button sits a small music switch (on by default) for guests who want to open it silently. A guest who
+    turned the music off on an earlier visit keeps "off" until they turn it on again.
+  - On iPhones the track must play through a plain audio element, not through Web Audio: the ring/silent switch
+    mutes Web Audio, and most phones are on silent.
 - Family names: Kotha (కొత్త), Kapalavai (కపలవాయి).
 - Blessing line, unchanged: శ్రీరస్తు · శుభమస్తు · అవిఘ్నమస్తు (Srirasthu, Subhamasthu, Avighnamasthu).
 - Only the two sets of parents are named on the site. Other relatives printed on the card are not.

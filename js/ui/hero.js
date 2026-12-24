@@ -1,4 +1,5 @@
-// The opening: the tera (curtain) falls away, the names rise, the lotus opens behind them.
+// The opening: the tera (curtain) waits for the guest's tap, falls away, the names rise, the lotus opens behind them.
+const WAITING = { flame: 1.5 };        // the size of the flame over the button
 export function init(app) {
   const { gsap, reduced, root } = app;
   const one = (k) => document.querySelector(`[data-hero="${k}"]`);
@@ -20,85 +21,195 @@ export function init(app) {
     gsap.set(cta, { autoAlpha: 0, scale: 0.6, y: 10 });
   }
 
-  const finish = () => { root.classList.add('opened'); if (opener) opener.remove(); app.emit('opened'); try { sessionStorage.setItem('st-opened', '1'); } catch (e) {} };
+  // The end of the opening, however it came about. The keyboard and the screen reader go on in the page.
+  const finish = () => {
+    const at = document.activeElement;
+    const lost = app.gate && opener && (!at || at === document.body || opener.contains(at));
+    root.classList.add('opened');
+    if (opener) opener.remove();
+    if (lost) enterPage();
+    app.emit('opened');
+    try { sessionStorage.setItem('st-opened', '1'); } catch (e) {}
+  };
   const part = (k) => opener && opener.querySelector(`[data-opener="${k}"]`);
+  const HURRY = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
 
   app.on('open', ({ deep }) => {
-    if (reduced || deep || !opener) {
-      gsap.set([...names, weds, ...soft, num, ...whenLines, ...marks, track, cta].filter(Boolean), { clearProps: 'all' });
+    const gated = app.curtain !== 'open' && !!opener;       // it waits for the guest's tap (js/main.js: app.gate)
+    const plain = reduced || deep || !opener;               // no sweep: the curtain simply goes
+    const leave = () => {
+      if (gated) { app.started = true; app.emit('part'); }
       if (opener) gsap.to(opener, { autoAlpha: 0, duration: reduced ? 0.01 : 0.6, ease: 'power2.out', onComplete: finish }); else finish();
-      return;
+    };
+    if (plain) {
+      gsap.set([...names, weds, ...soft, num, ...whenLines, ...marks, track, cta].filter(Boolean), { clearProps: 'all' });
+      if (!gated) { leave(); return; }
     }
     const mark = part('mark'), muggu = part('muggu'), line = part('line'), flame = part('flame'), glow = part('glow'), letters = part('letters');
-    const panelsL = ['c1', 'c2', 'c3'].map((c) => opener.querySelector(`.opener__panel--l.opener__panel--${c}`));
-    const panelsR = ['c1', 'c2', 'c3'].map((c) => opener.querySelector(`.opener__panel--r.opener__panel--${c}`));
 
     // hold the film at its first frame until the silk starts to part
     app.started = false;
-    opener.style.animation = 'none';
+    // The stylesheet's failsafe stays on until the button is there, with time enough for the wait below (none if it parts by itself).
+    if (gated) opener.style.animationDelay = `${Math.round(performance.now() + 15000)}ms`; else opener.style.animation = 'none';
+
+    if (reduced) {                        // the same picture, without the movement
+      gsap.set([muggu, line], { autoAlpha: 0 });
+      gsap.set(flame, { scale: WAITING.flame });
+      gsap.set(glow, { opacity: 1 });
+      offer(leave);
+      return;
+    }
+
     const drawn = getComputedStyle(line).strokeDashoffset;
     line.style.animation = 'none';
     gsap.set(line, { strokeDashoffset: drawn });
 
     // line the opener's flame up with the flame in the lotus, pixel for pixel
-    let dx = 0, dy = 0, fs = 1;
-    const target = app.film && app.film.modules[0] && app.film.modules[0].flame;
-    if (target && app.project) {
-      const base = app.project(target.base), tip = app.project(target.tip);
-      const r = mark.getBoundingClientRect();
-      if (base && tip && base.visible) {
-        dx = base.x - (r.left + r.width / 2);
-        dy = base.y - (r.top + r.height / 2);
-        fs = Math.max(0.35, Math.min(2.2, Math.abs(base.y - tip.y) / (r.height * 0.44 * 0.86)));
+    const aim = () => {
+      const to = { x: 0, y: 0, scale: 1 };
+      const target = app.film && app.film.modules[0] && app.film.modules[0].flame;
+      if (target && app.project && !deep) {
+        const base = app.project(target.base), tip = app.project(target.tip);
+        const r = mark.getBoundingClientRect();
+        if (base && tip && base.visible) {
+          to.x = base.x - (r.left + r.width / 2);
+          to.y = base.y - (r.top + r.height / 2);
+          to.scale = Math.max(0.35, Math.min(2.2, Math.abs(base.y - tip.y) / (r.height * 0.44 * 0.86)));
+        }
       }
-    }
+      return to;
+    };
 
-    // Two timelines that normally run as one. `intro` gathers the muggu into the flame; `rest` parts the panels on the
-    // world and brings the copy in, 0.88 s after the intro began. If the page is not complete by then (app.filmOn, event
-    // 'film-on': js/main.js), the flame stays lit and breathes until it is: the panels part once, on a finished page.
+    // Two timelines. `intro` gathers the muggu into the flame; `rest` parts the panels on the world and brings the copy in.
+    // The panels may part 0.88 s after the intro began, and not before the page is complete (app.filmOn, event 'film-on':
+    // js/main.js): until then the flame stays lit and breathes. At that moment the curtain offers its button, and parts on
+    // the guest's tap: the flame has gathered in the middle, over the button, and leaves for the lotus as the panels go.
+    // With ?autoopen it parts by itself there: the flame gathers in the lotus at once, and the two timelines run as one.
     const PART = 0.88;
     const intro = gsap.timeline({ defaults: { ease: 'expo.out' } });
     const rest = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' } });
-    let due = false, parted = false, overdue = false;
-    const partNow = () => {
-      if (parted || !due) return;
-      if (!(app.filmOn || overdue)) { opener.classList.add('is-waiting'); return; }
-      parted = true;
+    const first = gated ? { x: 0, y: 0, scale: WAITING.flame } : aim();
+    let due = false, ready = false, overdue = false;
+    const sweep = () => {
       app.emit('part');
+      if (gated) {
+        const to = aim();
+        letters.style.animation = 'none';                   // (it holds them where it left them)
+        gsap.set(letters, { autoAlpha: 1 });
+        rest.to(mark, { x: to.x, y: to.y, duration: 0.4, ease: 'power2.inOut' }, 0).to(letters, { autoAlpha: 0, y: 8, duration: 0.25, ease: 'power2.in' }, 0);
+        rest.play();
+        setTimeout(() => HURRY.forEach((evt) => window.addEventListener(evt, hurry, { once: true, passive: true, capture: true })), 0);   // (not the tap that opened it)
+        return;
+      }
       rest.timeScale(intro.timeScale()).play();
       if (intro.isActive()) rest.time(Math.max(0, intro.time() - PART));   // on time: stay in step with the intro to the frame
     };
+    const partNow = () => {
+      if (ready || !due) return;
+      if (!(app.filmOn || overdue || deep)) { opener.classList.add('is-waiting'); return; }
+      ready = true;
+      if (!gated) { sweep(); return; }
+      unhurry();
+      opener.classList.add('is-waiting');
+      offer(deep ? leave : sweep);
+    };
     app.on('film-on', partNow);
     intro.to(line, { strokeDashoffset: 0, duration: 0.26, ease: 'power2.out' }, 0)
-      .to(letters, { autoAlpha: 0, y: 8, duration: 0.3, ease: 'power2.in' }, 0.08)
       .to(muggu, { scale: 0, rotate: 135, duration: 0.56, ease: 'expo.in', transformOrigin: '50% 50%' }, 0.16)
-      .to(mark, { x: dx, y: dy, duration: 0.56, ease: 'power2.inOut' }, 0.16)
+      .to(mark, { x: first.x, y: first.y, duration: 0.56, ease: 'power2.inOut' }, 0.16)
       .to(glow, { opacity: 1, duration: 0.4, ease: 'power2.out' }, 0.6)
-      .fromTo(flame, { scale: 0 }, { scale: fs, duration: 0.45, ease: 'back.out(2.2)' }, 0.62)
+      .fromTo(flame, { scale: 0 }, { scale: first.scale, duration: 0.45, ease: 'back.out(2.2)' }, 0.62)
       .call(() => { due = true; partNow(); gsap.delayedCall(10, () => { overdue = true; partNow(); }); }, null, PART);   // (never stuck behind the curtain)
-    rest.call(() => { app.started = true; }, null, 0.02)
-      .to(panelsL, { xPercent: -102, duration: 0.95, ease: 'expo.inOut', stagger: 0.08 }, 0)
-      .to(panelsR, { xPercent: 102, duration: 0.95, ease: 'expo.inOut', stagger: 0.08 }, 0)
-      .to([flame, glow], { opacity: 0, scale: 0.6, duration: 0.36, ease: 'power2.in' }, 0.1)
-      .to(blessing, { autoAlpha: 1, y: 0, duration: 0.55 }, 0.3)
-      .to(names, { yPercent: 0, duration: 0.8, stagger: 0.07, ease: 'expo.out' }, 0.32)
-      .to(weds, { autoAlpha: 1, scale: 1, rotate: -5, duration: 0.6, ease: 'back.out(2.4)' }, 0.5)   // the tag snaps in between the two names, to its resting tilt
-      .to(num, { autoAlpha: 1, scale: 1, rotate: 0, duration: 0.65, ease: 'back.out(1.7)' }, 0.56)                                     // the date lands: the big 14, then its words
-      .to(whenLines, { autoAlpha: 1, x: 0, duration: 0.55, stagger: 0.05 }, 0.62)
-      .call(finish, null, 1.1)
-      .to(spanTitle, { autoAlpha: 1, y: 0, duration: 0.5 }, 0.74)
-      .to(track, { autoAlpha: 1, duration: 0.4, ease: 'power1.out' }, 0.76)
-      .to(marks, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.05 }, 0.76)
-      .to(cta, { autoAlpha: 1, scale: 1, y: 0, duration: 0.5, ease: 'back.out(2)', clearProps: 'transform' }, 0.86);   // all of it has landed 1.4 s after the panels began to move
+    if (!gated) intro.to(letters, { autoAlpha: 0, y: 8, duration: 0.3, ease: 'power2.in' }, 0.08);
+    if (!deep) {
+      const panelsL = ['c1', 'c2', 'c3'].map((c) => opener.querySelector(`.opener__panel--l.opener__panel--${c}`));
+      const panelsR = ['c1', 'c2', 'c3'].map((c) => opener.querySelector(`.opener__panel--r.opener__panel--${c}`));
+      rest.call(() => { app.started = true; }, null, 0.02)
+        .to(panelsL, { xPercent: -102, duration: 0.95, ease: 'expo.inOut', stagger: 0.08 }, 0)
+        .to(panelsR, { xPercent: 102, duration: 0.95, ease: 'expo.inOut', stagger: 0.08 }, 0)
+        .to([flame, glow], { opacity: 0, scale: 0.6, duration: 0.36, ease: 'power2.in' }, 0.1)
+        .to(blessing, { autoAlpha: 1, y: 0, duration: 0.55 }, 0.3)
+        .to(names, { yPercent: 0, duration: 0.8, stagger: 0.07, ease: 'expo.out' }, 0.32)
+        .to(weds, { autoAlpha: 1, scale: 1, rotate: -5, duration: 0.6, ease: 'back.out(2.4)' }, 0.5)   // the tag snaps in between the two names, to its resting tilt
+        .to(num, { autoAlpha: 1, scale: 1, rotate: 0, duration: 0.65, ease: 'back.out(1.7)' }, 0.56)                                     // the date lands: the big 14, then its words
+        .to(whenLines, { autoAlpha: 1, x: 0, duration: 0.55, stagger: 0.05 }, 0.62)
+        .call(finish, null, 1.1)
+        .to(spanTitle, { autoAlpha: 1, y: 0, duration: 0.5 }, 0.74)
+        .to(track, { autoAlpha: 1, duration: 0.4, ease: 'power1.out' }, 0.76)
+        .to(marks, { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.05 }, 0.76)
+        .to(cta, { autoAlpha: 1, scale: 1, y: 0, duration: 0.5, ease: 'back.out(2)', clearProps: 'transform' }, 0.86);   // all of it has landed 1.4 s after the panels began to move
+    }
 
     // a tap, a key or a scroll skips ahead; return visits in the same session are brisk
     const pace = (v) => { intro.timeScale(v); rest.timeScale(v); };
     let seen = false;
     try { seen = sessionStorage.getItem('st-opened') === '1'; } catch (e) {}
-    if (seen) pace(1.5);
+    const usual = seen ? 1.5 : 1;
+    pace(usual);
     const hurry = () => pace(4);
-    ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach((evt) => window.addEventListener(evt, hurry, { once: true, passive: true }));
+    const unhurry = () => { HURRY.forEach((evt) => window.removeEventListener(evt, hurry, { capture: true })); pace(usual); };
+    HURRY.forEach((evt) => window.addEventListener(evt, hurry, { once: true, passive: true, capture: true }));
   });
+
+  /**
+   * The closed curtain asks for its tap: the button "Open the invitation" with the small music switch under it. A tap or a
+   * click anywhere but on the switch, or Enter or Space, opens. Everything that follows happens inside that gesture:
+   * event 'enter' starts the music (js/ui/music.js), because browsers allow sound only there. There is no limit to the wait.
+   */
+  function offer(go) {
+    if (app.curtain === 'open') { go(); return; }           // (the failsafe has been quicker: nothing is brought back)
+    const gate = part('gate'), button = document.getElementById('opener-open');
+    let done = false;
+    const open = () => {
+      if (done) return;
+      done = true;
+      window.removeEventListener('keydown', key);
+      app.emit('enter');
+      opener.classList.add('is-open');
+      try { go(); } catch (e) { console.error(e); finish(); }
+    };
+    const key = (e) => {
+      opener.classList.add('is-keyed');                     // (from here on the focus ring shows on a phone too)
+      if ((e.key !== 'Enter' && e.key !== ' ') || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.closest && e.target.closest('button')) return;      // the buttons answer by themselves, with a click
+      e.preventDefault();
+      open();
+    };
+    opener.addEventListener('click', (e) => { if (!e.target.closest('[data-music]')) open(); });
+    window.addEventListener('keydown', key);
+
+    // a wheel or a swipe is not a gesture that may start sound: the button hops, to show what to tap
+    let hopAt = 0, y0 = null, x0 = 0;
+    const hop = () => {
+      const t = performance.now();
+      if (done || t - hopAt < 700 || !button.animate) return;
+      hopAt = t;
+      button.animate(reduced
+        ? [{ filter: 'none' }, { filter: 'brightness(1.25)' }, { filter: 'none' }]
+        : [{ translate: '0 0', easing: 'ease-out' }, { translate: '0 -0.9rem', easing: 'ease-in' }, { translate: '0 0', easing: 'ease-out' }, { translate: '0 -0.3rem', easing: 'ease-in' }, { translate: '0 0' }], { duration: 520 });
+    };
+    opener.addEventListener('wheel', (e) => { if (!e.ctrlKey) hop(); }, { passive: true });
+    opener.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    opener.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (y0 !== null && Math.hypot(t.clientX - x0, t.clientY - y0) > 24) { y0 = null; hop(); } }, { passive: true });
+
+    opener.removeAttribute('aria-hidden');
+    gate.hidden = false;
+    app.curtain = 'waiting';
+    opener.style.animation = 'none';                        // the failsafe is for a page that has failed: this one is only waiting
+    app.emit('offer');
+    button.focus({ preventScroll: true });
+  }
+
+  /** Focus goes to the page: to the section a link has asked for, or to its beginning. */
+  function enterPage() {
+    const asked = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+    const el = (asked && asked.id !== 'top' && (asked.querySelector('h1, h2') || asked)) || document.getElementById('top');
+    if (!el) return;
+    if (!el.hasAttribute('tabindex')) { el.setAttribute('tabindex', '-1'); el.addEventListener('blur', () => el.removeAttribute('tabindex'), { once: true }); }
+    el.style.outline = 'none';                              // (a place to read on from, not a control)
+    el.addEventListener('blur', () => { el.style.outline = ''; }, { once: true });
+    el.focus({ preventScroll: true });
+  }
 
   // The colours at the screen's edges (js/engine/edges.js), read off the finished picture. The attributes on #hero hold the resting
   // screen of a phone; the ground without the film, and a wide screen, differ; and as the scene plays the wash at the top clears

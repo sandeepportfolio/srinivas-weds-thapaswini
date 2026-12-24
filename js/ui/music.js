@@ -1,10 +1,17 @@
-// The wedding music: one track, played softly on a loop, and its three switches (the bar, the menu, the footer).
+// The wedding music: one track, played softly on a loop. It is ON BY DEFAULT (docs/CONTENT.md, "The couple": Music).
+// Browsers allow sound only inside a tap, a click or a key press, so the curtain waits for one ("Open the invitation",
+// js/ui/hero.js): that gesture parts it and starts the music (event 'enter').
 //   off    the guest has switched it off: it never starts by itself again (remembered in localStorage)
-//   wait   the music is wanted, but browsers allow sound only after a gesture: the first tap or key press starts it
+//   wait   the music is wanted and waits for the gesture that opens the curtain; where there is no such gesture
+//          (?skipintro, ?autoopen, a curtain that was dropped) the first tap or key press anywhere starts it
 //   on     playing (or about to, while the file is still on its way)
-// The file is not requested before the curtain has opened. If it cannot be loaded or played, the switches disappear.
+// Four switches: a small one on the curtain (it only says whether the invitation opens with music), and the bar, the menu
+// and the footer. The file is not requested before the curtain shows its button (event 'offer'), and never while the
+// music is off. If it cannot be loaded or played, all the switches disappear; the curtain opens all the same.
 // The switches ship hidden in the page, so without scripting there is neither music nor control.
-const LEVEL = 0.4;              // a gentle background
+// iPhones and iPads: the plain audio element and nothing else. The ring/silent switch mutes Web Audio but not a media
+// element, so there is no gain node; and audio.volume is ignored there, so there are no fades either.
+const LEVEL = 0.6;              // a gentle background (the file itself is mastered quietly)
 const FADE = { start: 1.5, toggle: 0.4, loop: 1.2 };   // seconds
 const KEY = 'wedding-music';
 const HINT_MS = 6000;
@@ -14,12 +21,12 @@ export function init(app) {
   if (!btn || !window.Audio || window.__content?.edit || location.hash === '#admin') return;
   const src = btn.dataset.src;
   const buttons = [btn, document.getElementById('menu-music'), footSwitch()].filter(Boolean);
+  const early = document.getElementById('opener-music');      // the one on the curtain
 
   const el = document.createElement('audio');
   el.id = 'music';
   el.preload = 'none';
-  el.loop = true;               // the loop point itself lies inside a fade (see timeupdate)
-  if (new URL(src, location.href).origin !== location.origin) el.crossOrigin = 'anonymous';
+  el.loop = true;               // the loop point itself lies inside a fade (see timeupdate), except on iPhones
   document.body.appendChild(el);
 
   let stored = null;
@@ -35,6 +42,7 @@ export function init(app) {
       b.setAttribute('aria-pressed', String(on));
       b.setAttribute('aria-label', on ? 'Turn music off' : 'Turn music on');
     }
+    if (early) { early.dataset.music = state; early.setAttribute('aria-pressed', String(state !== 'off')); }
     if (state !== 'wait') btn.classList.remove('is-hinting');
   }
   function to(next) { state = next; render(); }
@@ -44,39 +52,26 @@ export function init(app) {
     dead = true;
     clearInterval(timer);
     unlisten();
-    buttons.forEach((b) => { b.hidden = true; });
+    if (early && document.activeElement === early) document.getElementById('opener-open')?.focus({ preventScroll: true });
+    [...buttons, early].forEach((b) => { if (b) b.hidden = true; });
     document.getElementById('nav')?.classList.remove('has-music');
     el.remove();
   }
 
   // ---------------------------------------------------------------- loudness
-  // iPhones ignore audio.volume (it reads back as 1, on some versions only a moment later). There the sound goes
-  // through a gain node instead, made on the first gesture. Everywhere else the element's own volume does.
+  // iPhones ignore audio.volume (it reads back as 1, on some versions only a moment later): there the music starts and
+  // stops as it is, everywhere else it fades.
   let fixed = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  let ctx = null, gain = null, level = 0, timer = 0;
-  el.volume = 0;
-  function wire() {
-    if (!ctx) {
-      if (el.volume !== 0 && !level) fixed = true;
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!fixed || !AC) return;
-      try {
-        ctx = new AC();
-        gain = ctx.createGain();
-        gain.gain.value = 0;
-        ctx.createMediaElementSource(el).connect(gain).connect(ctx.destination);
-      } catch (e) { return; }
-    }
-    if (ctx.state !== 'running') ctx.resume().catch(() => {});
-  }
-  function loud(v) {
-    level = v;
-    if (gain) gain.gain.setTargetAtTime(v, ctx.currentTime, 0.02); else el.volume = v;
-  }
+  let level = 0, timer = 0;
+  el.volume = fixed ? LEVEL : 0;
+  function loud(v) { level = v; if (!fixed) el.volume = v; }
+  /** Tells the phone that this is playback, like a music player's: heard with the ring switch on silent. */
+  function speaker() { try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* not there, or not to be set */ } }
   let target = 0;
   function fade(v, seconds, then) {
     clearInterval(timer);
     target = v;
+    if (fixed) { loud(v); if (then) then(); return; }
     const from = level, t0 = performance.now();
     timer = setInterval(() => {
       const k = Math.min(1, (performance.now() - t0) / (seconds * 1000));
@@ -86,13 +81,14 @@ export function init(app) {
   }
 
   // ---------------------------------------------------------------- playing
-  function load() { if (!el.src) { el.preload = 'auto'; el.src = src; } }
+  function load() { if (!el.src && !dead) { el.preload = 'auto'; el.src = src; } }
   function play(seconds) {
     if (dead) return;
     const n = ++tries;
     resting = false;
     load();
-    wire();
+    if (!fixed && !level && el.volume !== 0) fixed = true;
+    speaker();
     to('on');
     Promise.resolve(el.play()).then(() => {
       if (n !== tries || state !== 'on') return;
@@ -104,7 +100,7 @@ export function init(app) {
       else if (state === 'on') { to('wait'); listen(); }      // the browser wants another gesture
     });
   }
-  function rest() { resting = true; tries++; clearInterval(timer); loud(0); el.pause(); if (ctx) ctx.suspend().catch(() => {}); }
+  function rest() { resting = true; tries++; clearInterval(timer); loud(0); el.pause(); }
 
   el.addEventListener('error', () => { if (el.src) giveUp(); });
   // Paused by something other than this script (headphones unplugged, a call, the lock screen): respect it, and wait for
@@ -115,6 +111,7 @@ export function init(app) {
   }, 400));
   // the two ends of the file meet in silence: down before the end, up again after the start
   el.addEventListener('timeupdate', () => {
+    if (fixed) return;
     if (state !== 'on' || resting || !(el.duration > 10)) return;
     const left = el.duration - el.currentTime;
     if (left < FADE.loop + 0.3) { if (target) fade(0, Math.max(0.1, Math.min(FADE.loop, left - 0.1))); }
@@ -129,8 +126,6 @@ export function init(app) {
   window.addEventListener('pageshow', back);
   document.addEventListener('freeze', away);
   document.addEventListener('resume', back);
-  // an iPhone may leave the sound suspended after an interruption: the next tap wakes it
-  window.addEventListener('pointerup', () => { if (ctx && state === 'on' && !resting && ctx.state !== 'running') ctx.resume().catch(() => {}); }, { passive: true });
 
   // ---------------------------------------------------------------- the first gesture anywhere (never a scroll)
   let sx = 0, sy = 0;
@@ -156,17 +151,26 @@ export function init(app) {
     } else { remember('on'); play(state === 'wait' ? FADE.start : FADE.toggle); }
   }));
 
+  // On the curtain: with music or without? Nothing plays yet; the tap that opens it starts the sound.
+  if (early) early.addEventListener('click', () => {
+    if (open || dead) return;
+    if (state === 'off') { to('wait'); remember('on'); listen(); load(); }
+    else { to('off'); remember('off'); unlisten(); el.removeAttribute('src'); el.load(); }      // (and the download stops)
+  });
+
   // ---------------------------------------------------------------- start
-  buttons.forEach((b) => { b.hidden = false; });
+  [...buttons, early].forEach((b) => { if (b) b.hidden = false; });
   document.getElementById('nav')?.classList.add('has-music');
   render();
   if (state === 'wait') listen();
+  app.on('offer', () => { if (state === 'wait') load(); });       // the button is there: have the track ready for the tap
+  app.on('enter', () => { open = true; tapped = false; if (state === 'wait') play(FADE.start); });     // the tap itself
   app.on('opened', () => {
     open = true;
     if (state !== 'wait') return;                 // switched off: the file is fetched only if the guest asks for it
     const fetchIt = () => { if (state === 'wait' && !dead) load(); };
     if (window.requestIdleCallback) requestIdleCallback(fetchIt, { timeout: 3000 }); else setTimeout(fetchIt, 1200);
-    if (tapped) { play(FADE.start); return; }     // tapped while the curtain was still closed
+    if (tapped) play(FADE.start);                 // tapped while the curtain was still closed (?autoopen)
     setTimeout(() => { if (state === 'wait') { btn.classList.add('is-hinting'); setTimeout(() => btn.classList.remove('is-hinting'), HINT_MS); } }, 1200);
   });
 }

@@ -2,7 +2,9 @@
 .opener { display: none; }
 html.js .opener {
   position: fixed; inset: 0; z-index: 100; display: block; cursor: pointer;
-  /* failsafe: if the script never arrives, clear it anyway */
+  --mid: calc(var(--view, 100vh) * 0.45);   /* the middle of the picture, on the part of the screen that is always visible */
+  -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  /* failsafe: if the script never arrives, clear it anyway (a healthy page takes this off when it shows the button) */
   animation: opener-failsafe 0.8s 10s var(--ease-in-out) forwards;
 }
 html.js.opened .opener { display: none; }
@@ -14,13 +16,13 @@ html.js.opened .opener { display: none; }
 .opener__panel--c2 { background: var(--pink); }
 .opener__panel--c3 { background: var(--turmeric); }
 
-.opener__mark { position: absolute; left: 50%; top: 45%; --sz: clamp(10.5rem, 30vmin, 15rem); width: var(--sz); aspect-ratio: 1; margin: calc(var(--sz) / -2) 0 0 calc(var(--sz) / -2); color: var(--turmeric); }
+.opener__mark { position: absolute; left: 50%; top: var(--mid); --sz: clamp(10.5rem, 30vmin, 15rem); width: var(--sz); aspect-ratio: 1; margin: calc(var(--sz) / -2) 0 0 calc(var(--sz) / -2); color: var(--turmeric); }
 .opener__muggu { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .opener__dots circle { fill: var(--jasmine); opacity: 0; animation: opener-fade 0.7s 0.1s forwards; }
 .opener__line { stroke: var(--turmeric); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: opener-draw 2.4s cubic-bezier(0.3, 0.1, 0.25, 1) 0.2s forwards; }
 .opener__flame { position: absolute; left: 50%; top: 50%; width: 22%; height: 44%; margin: -37% 0 0 -11%; transform: scale(0); transform-origin: 50% 84%; overflow: visible; }
 .opener__glow { position: absolute; inset: -45%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 197, 49, 0.42), rgba(255, 95, 162, 0.14) 48%, rgba(255, 95, 162, 0) 72%); opacity: 0; }
-.opener__letters { position: absolute; left: 0; right: 0; bottom: clamp(2.5rem, 10vh, 5.5rem); display: flex; justify-content: center; align-items: baseline; gap: 0.14em; color: var(--jasmine); font-family: var(--font-display); font-weight: 800; font-variation-settings: 'opsz' 96; letter-spacing: -0.04em; font-size: clamp(2rem, 6.4vmin, 3rem); line-height: 1; opacity: 0; animation: opener-rise 0.9s 0.35s var(--ease-spring) forwards; }
+.opener__letters { position: absolute; left: 0; right: 0; bottom: calc(var(--spare, 0px) + max(clamp(2.5rem, 10vh, 5.5rem), var(--safe-bottom, 0px) + 1rem)); display: flex; justify-content: center; align-items: baseline; gap: 0.14em; color: var(--jasmine); font-family: var(--font-display); font-weight: 800; font-variation-settings: 'opsz' 96; letter-spacing: -0.04em; font-size: clamp(2rem, 6.4vmin, 3rem); line-height: 1; opacity: 0; animation: opener-rise 0.9s 0.35s var(--ease-spring) forwards; }
 .opener__letters .amp { color: var(--pink); }
 /* the page is still being finished: the flame breathes (on the compositor, so it never sticks while the script works) */
 .opener.is-waiting .opener__flame { animation: opener-breathe 1.1s ease-in-out infinite alternate; }
@@ -29,7 +31,26 @@ html.js.opened .opener { display: none; }
 @keyframes opener-draw { to { stroke-dashoffset: 0; } }
 @keyframes opener-fade { to { opacity: 0.95; } }
 @keyframes opener-rise { from { opacity: 0; transform: translateY(0.5em) scale(0.9); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .opener__line { stroke-dashoffset: 0; } .opener__dots circle { opacity: 0.95; } .opener__letters { opacity: 1; } }
+/* the curtain waits for a tap: the button under the flame, the music switch small beneath it */
+html.js .opener.is-shut { touch-action: none; }
+.opener__gate { position: absolute; left: 0; right: 0; top: calc(var(--mid) + clamp(1.5rem, var(--view, 100vh) * 0.055, 3.25rem)); display: grid; justify-items: center; gap: clamp(0.6rem, var(--view, 100vh) * 0.022, 1.25rem); transition: opacity 0.18s linear, scale 0.25s var(--ease-in-out); }
+.opener__open { min-height: 3.75rem; padding: 0.9rem 2.1rem 1rem; background: var(--pink); color: var(--ink); font-size: clamp(1.1875rem, 1.1rem + 0.4vw, 1.4375rem); font-weight: 800; box-shadow: 0.26rem 0.33rem 0 var(--rani); white-space: nowrap; animation: opener-arrive 0.6s var(--ease-spring) backwards; }
+.opener__music { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; padding: 0.25rem 0.75rem; border-radius: var(--radius-pill); color: rgba(255, 246, 230, 0.86); font-size: 1rem; font-weight: 600; line-height: 1; letter-spacing: -0.01em; animation: opener-fade-in 0.4s 0.3s backwards; }
+.opener__switch { position: relative; display: block; width: 2.25rem; height: 1.375rem; border-radius: 99px; background: rgba(255, 246, 230, 0.26); transition: background-color var(--dur-1) var(--ease-out); }
+.opener__switch::after { content: ''; position: absolute; left: 0.1875rem; top: 0.1875rem; width: 1rem; height: 1rem; border-radius: 50%; background: var(--jasmine); transition: transform 0.45s var(--ease-spring), background-color var(--dur-1) var(--ease-out); }
+.opener__music[aria-pressed='true'] .opener__switch { background: var(--turmeric); }
+.opener__music[aria-pressed='true'] .opener__switch::after { transform: translateX(0.875rem); background: var(--ink); }
+@media (hover: hover) { .opener__open:hover { background: var(--turmeric); } .opener__music:hover { color: var(--jasmine); } }
+.opener__open:focus-visible, .opener__music:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 5px; border-radius: var(--radius-pill); }
+.opener__music:focus-visible { outline-offset: 0; }
+@media (pointer: coarse) { .opener:not(.is-keyed) .opener__open:focus-visible { outline: none; } }   /* a finger needs no ring; the first key press brings it */
+.opener.is-open .opener__gate { opacity: 0; scale: 0.92; pointer-events: none; }
+@keyframes opener-arrive { from { opacity: 0; transform: translateY(1rem) scale(0.6); } }
+@keyframes opener-fade-in { from { opacity: 0; } }
+/* a phone on its side: no room for the letters under the switch */
+@media (max-height: 520px) and (orientation: landscape) { .opener__letters { transition: opacity 0.2s linear, visibility 0s 0.2s; } .opener:has(.opener__gate:not([hidden])) .opener__letters { opacity: 0 !important; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .opener__open, .opener__music { animation: none; } .opener__open, .opener__gate, .opener__switch, .opener__switch::after { transition: none; } .opener.is-waiting :is(.opener__flame, .opener__glow) { animation: none; }
+  .opener__line { stroke-dashoffset: 0; } .opener__dots circle { opacity: 0.95; } .opener__letters { opacity: 1; } }
 
 /* ---------- hero ---------- */
 .hero { --v: calc(var(--view, 100svh) / 100); }                 /* 1% of the smallest viewport: everything readable stays inside it */
