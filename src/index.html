@@ -22,6 +22,11 @@
   // Kept ahead of the stylesheets: an inline script placed after them would hold the parser until they have loaded.
   document.documentElement.classList.add('js');
   try { history.scrollRestoration = 'manual'; } catch (e) {}
+  // Out of sight (another tab, a locked phone) the opener's frames stand still, so its failsafe timer stands still as well
+  // (css/sections/hero.css): a guest who comes back late still finds the curtain and its button.
+  function away() { document.documentElement.classList.toggle('away', document.hidden); }
+  away();
+  document.addEventListener('visibilitychange', away);
   // If a script the page cannot run without (marked data-required) fails to arrive (a blocked CDN, a lost connection),
   // drop the curtain at once and show the plain page instead of holding it for the failsafe timer. Any other script that
   // fails, such as one an extension adds, is none of our business.

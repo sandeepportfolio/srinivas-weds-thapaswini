@@ -9,6 +9,7 @@ export function init(app) {
   const whenLines = many('when-line'), marks = many('mark');
   const opener = document.getElementById('opener');
   const soft = [blessing, spanTitle].filter(Boolean);
+  const lines = [...names, weds, ...soft, num, ...whenLines, ...marks, track, cta].filter(Boolean);       // all that rises when the panels part
 
   if (!reduced && !app.bare) {           // (bare: the curtain is gone already and the visitor is reading this copy)
     gsap.set(names, { yPercent: 118 });
@@ -22,7 +23,10 @@ export function init(app) {
   }
 
   // The end of the opening, however it came about. The keyboard and the screen reader go on in the page.
+  let over = false;
   const finish = () => {
+    if (over) return;
+    over = true;
     const at = document.activeElement;
     const lost = app.gate && opener && (!at || at === document.body || opener.contains(at));
     root.classList.add('opened');
@@ -31,6 +35,18 @@ export function init(app) {
     app.emit('opened');
     try { sessionStorage.setItem('st-opened', '1'); } catch (e) {}
   };
+  /** The opening has been asked for: whatever happens to its animation, the curtain goes. This runs on a clock of its own. */
+  const insist = () => {
+    if (over) return;
+    if (document.hidden) { document.addEventListener('visibilitychange', () => setTimeout(insist, 1500), { once: true }); return; }   // (no frames there: it goes on when the guest is back)
+    gsap.killTweensOf(lines);
+    gsap.set(lines, { clearProps: 'all' });
+    app.started = true;
+    app.emit('part');
+    finish();
+  };
+  // The stylesheet's failsafe has dropped the curtain in front of a copy that is still waiting to rise: it is shown at once.
+  if (opener && !app.bare) opener.addEventListener('animationend', (e) => { if (e.target === opener) insist(); });
   const part = (k) => opener && opener.querySelector(`[data-opener="${k}"]`);
   const HURRY = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
 
@@ -39,10 +55,17 @@ export function init(app) {
     const plain = reduced || deep || !opener;               // no sweep: the curtain simply goes
     const leave = () => {
       if (gated) { app.started = true; app.emit('part'); }
-      if (opener) gsap.to(opener, { autoAlpha: 0, duration: reduced ? 0.01 : 0.6, ease: 'power2.out', onComplete: finish }); else finish();
+      if (!opener) { finish(); return; }
+      const clear = gated && !reduced ? 0.18 : 0;           // the button, the flame and the letters first, so that only plain colour dissolves over the section
+      if (clear) {
+        const letters = part('letters');
+        letters.style.animation = 'none';                   // (it holds them where it left them)
+        gsap.fromTo([part('mark'), letters], { opacity: 1 }, { opacity: 0, duration: clear, ease: 'none' });
+      }
+      gsap.to(opener, { autoAlpha: 0, duration: reduced ? 0.01 : 0.6, delay: clear, ease: 'power2.out', onComplete: finish });
     };
     if (plain) {
-      gsap.set([...names, weds, ...soft, num, ...whenLines, ...marks, track, cta].filter(Boolean), { clearProps: 'all' });
+      gsap.set(lines, { clearProps: 'all' });
       if (!gated) { leave(); return; }
     }
     const mark = part('mark'), muggu = part('muggu'), line = part('line'), flame = part('flame'), glow = part('glow'), letters = part('letters');
@@ -50,7 +73,8 @@ export function init(app) {
     // hold the film at its first frame until the silk starts to part
     app.started = false;
     // The stylesheet's failsafe stays on until the button is there, with time enough for the wait below (none if it parts by itself).
-    if (gated) opener.style.animationDelay = `${Math.round(performance.now() + 15000)}ms`; else opener.style.animation = 'none';
+    // It is counted on its own clock, which stands still while the page is out of sight (src/index.html).
+    if (gated) opener.style.animationDelay = `${Math.round((opener.getAnimations?.()[0]?.currentTime ?? performance.now()) + 15000)}ms`; else opener.style.animation = 'none';
 
     if (reduced) {                        // the same picture, without the movement
       gsap.set([muggu, line], { autoAlpha: 0 });
@@ -83,7 +107,7 @@ export function init(app) {
     // Two timelines. `intro` gathers the muggu into the flame; `rest` parts the panels on the world and brings the copy in.
     // The panels may part 0.88 s after the intro began, and not before the page is complete (app.filmOn, event 'film-on':
     // js/main.js): until then the flame stays lit and breathes. At that moment the curtain offers its button, and parts on
-    // the guest's tap: the flame has gathered in the middle, over the button, and leaves for the lotus as the panels go.
+    // the guest's tap: the flame has gathered in the middle, over the button, and goes out as the panels leave.
     // With ?autoopen it parts by itself there: the flame gathers in the lotus at once, and the two timelines run as one.
     const PART = 0.88;
     const intro = gsap.timeline({ defaults: { ease: 'expo.out' } });
@@ -93,10 +117,9 @@ export function init(app) {
     const sweep = () => {
       app.emit('part');
       if (gated) {
-        const to = aim();
         letters.style.animation = 'none';                   // (it holds them where it left them)
         gsap.set(letters, { autoAlpha: 1 });
-        rest.to(mark, { x: to.x, y: to.y, duration: 0.4, ease: 'power2.inOut' }, 0).to(letters, { autoAlpha: 0, y: 8, duration: 0.25, ease: 'power2.in' }, 0);
+        rest.to(letters, { autoAlpha: 0, y: 8, duration: 0.25, ease: 'power2.in' }, 0);
         rest.play();
         setTimeout(() => HURRY.forEach((evt) => window.addEventListener(evt, hurry, { once: true, passive: true, capture: true })), 0);   // (not the tap that opened it)
         return;
@@ -156,7 +179,10 @@ export function init(app) {
    * click anywhere but on the switch, or Enter or Space, opens. Everything that follows happens inside that gesture:
    * event 'enter' starts the music (js/ui/music.js), because browsers allow sound only there. There is no limit to the wait.
    */
-  function offer(go) {
+  async function offer(go) {
+    app.hush = performance.now() + 2300;                    // (a limit; see js/main.js)
+    await calm();
+    app.hush = performance.now() + 700;
     if (app.curtain === 'open') { go(); return; }           // (the failsafe has been quicker: nothing is brought back)
     const gate = part('gate'), button = document.getElementById('opener-open');
     let done = false;
@@ -166,7 +192,8 @@ export function init(app) {
       window.removeEventListener('keydown', key);
       app.emit('enter');
       opener.classList.add('is-open');
-      try { go(); } catch (e) { console.error(e); finish(); }
+      setTimeout(insist, 5000);
+      try { go(); } catch (e) { console.error(e); insist(); }
     };
     const key = (e) => {
       opener.classList.add('is-keyed');                     // (from here on the focus ring shows on a phone too)
@@ -198,6 +225,23 @@ export function init(app) {
     opener.style.animation = 'none';                        // the failsafe is for a page that has failed: this one is only waiting
     app.emit('offer');
     button.focus({ preventScroll: true });
+  }
+
+  /** Resolves when the screen moves again: the finished world has just been revealed under the curtain, which can hold a slow
+   *  device up for a second or more, and the button would stand there unseen. Three quick frames, or 1.5 s at the most. */
+  function calm() {
+    return new Promise((done) => {
+      let last = performance.now(), quick = 0, id = 0;
+      const end = () => { clearTimeout(limit); cancelAnimationFrame(id); done(); };
+      const limit = setTimeout(end, 1500);
+      const frame = () => {
+        const t = performance.now();
+        quick = t - last < 50 ? quick + 1 : 0;
+        last = t;
+        if (quick === 3) end(); else id = requestAnimationFrame(frame);
+      };
+      id = requestAnimationFrame(frame);
+    });
   }
 
   /** Focus goes to the page: to the section a link has asked for, or to its beginning. */

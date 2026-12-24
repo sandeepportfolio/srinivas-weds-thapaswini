@@ -62,6 +62,7 @@ const app = {
   bare: false,                         // the visitor has been reading the plain page: no opener, and nothing in view is hidden again
   gate: false,                         // the curtain waits for the guest's tap
   curtain: 'open',                     // with the gate: 'shut' → 'waiting' (the button is offered) → 'open' (tapped, or gone some other way)
+  hush: 0,                             // until then (performance.now()) nothing heavy is started: the button is arriving (js/ui/hero.js)
   time: 0, started: false, paused: false, filmOn: false,
   listeners: {}, sticky: {},
   on(evt, fn) {
@@ -368,6 +369,12 @@ async function boot() {
     dropFilm();
     try { canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); } catch (err) { /* nothing to free */ }
   }
+  /** Draws one frame. A film that cannot draw is dropped for the painted ground: an error here, in every frame, would stop
+   *  everything that runs on GSAP's clock after it, the parting of the curtain included. */
+  function draw(...frame) {
+    try { app.film.render(...frame); return true; }
+    catch (e) { console.error('[film] cannot draw, using the painted fallback', e); dropFilm(); return false; }
+  }
   let filmSince = 0;
   // How long to wait for the GPU's word before showing the canvas regardless: three times what this device needed to
   // build and compile the film, within 1 to 8 s. (Showing it too early costs a stall, as it always did, nothing else.)
@@ -400,6 +407,7 @@ async function boot() {
     await Promise.race([lazy.settled, wait(bare ? 0 : 1500)]);      // (the page's own sections first: they are needed first)
     const t0 = now();
     const pace = () => {
+      if (now() < app.hush) return { budget: 4, hold: 60 };           // the button is springing up: its half second is left alone
       if (unseen()) return { budget: 14, hold: 0 };
       if (film.wanted()) return { budget: 14, hold: 0, gentle: true, brisk: true };      // a bare floor on screen is worse than a slow frame
       const rest = !touching && now() - lastMove > 300 && now() - Math.max(filmOnAt, partedAt) > 1500;
@@ -408,13 +416,14 @@ async function boot() {
     const all = await film.complete(pace);
     if (!all || app.film !== film) return whole();
     measure('furnish', t0);
+    while (now() < app.hush) await wait(60);
     if (unseen() && !reduced) {
       // How heavy is a frame here? Two whole ones, finished by the GPU, say so; the picture's quality is settled on that,
       // before anyone has seen it (engine/stage.js).
       await film.stage.drawn(1500);
       if (unseen() && app.film === film) {
         const t = now(), s = journey.sample();
-        for (let i = 0; i < 2; i++) film.render(s, app.time, 1 / 60, 16, 0);
+        for (let i = 0; i < 2; i++) if (!draw(s, app.time, 1 / 60, 16, 0)) return;
         await film.stage.drawn(1000);
         if (unseen()) film.stage.judge((now() - t) / 2);
       }
@@ -482,7 +491,7 @@ async function boot() {
       // no camera travel, no ambient motion: one composed still per chapter, plus the colour veil
       if (!needsStill && sample.veil === app._lastVeil) return;
       needsStill = false; app._lastVeil = sample.veil;
-      app.film.render({ ...sample, progress: 0.4, hold: 0.36, units: 0 }, 9, 1 / 60, 16, 0);
+      if (!draw({ ...sample, progress: 0.4, hold: 0.36, units: 0 }, 9, 1 / 60, 16, 0)) return;
       if (!firstFrame.done && !framesDrawn++) { firstFrame(); app.film.stage.drawn(gpuPatience()).then(gpuDone); }
       return;
     }
@@ -494,7 +503,7 @@ async function boot() {
     const step = dt + owed; owed = 0;
     if (app.started && !app.paused) app.time += step;
     const vel = app.lenis ? app.lenis.velocity / Math.max(1, viewH) * 60 : 0;
-    app.film.render(sample, app.time, app.paused ? 0.0001 : step, deltaMs, vel);
+    if (!draw(sample, app.time, app.paused ? 0.0001 : step, deltaMs, vel)) return;
     // two frames put the whole first island on the GPU (phones refresh the shadow map on the second)
     if (++framesDrawn === 2) { firstFrame(); app.film.stage.drawn(gpuPatience()).then(gpuDone); }
   };
@@ -624,7 +633,13 @@ async function boot() {
 
   // deep link: land on the section before the curtain drops
   if (hashEl && !readingAt) {
-    const land = () => { const y = Math.min(app.anchorY(hashEl), document.documentElement.scrollHeight - window.innerHeight); if (Math.abs(window.scrollY - y) > 1) app.scrollTo(y, { immediate: true }); };
+    const land = () => {
+      const y = Math.min(app.anchorY(hashEl), document.documentElement.scrollHeight - window.innerHeight);
+      if (Math.abs(window.scrollY - y) <= 1) return;
+      app.scrollTo(y, { immediate: true });
+      // (Lenis does nothing if it believes it is there already, which it does when the browser's own jump came right after ours)
+      if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: 'instant' });
+    };
     land();
     // The browser may still nudge the page while the sections above settle (its scroll anchoring): stay on the heading
     // until the page has been open for a moment, or until the visitor moves.
